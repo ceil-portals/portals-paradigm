@@ -25,7 +25,7 @@ This is CEIL Portals, version 1.
 - **An entry** is one call or one reply that a side sends in a connection. A connection frame carries entries in its `queue`, each with its `index`.
 - A side **takes** an entry when it accepts it as the next of the other side's entries and acts on it. Rule 8 says which entry that is.
 - An entry is **confirmed** when a frame from the other side carries a `sync` at or above its index (rule 18).
-- **An env** is the standard type of what is exposed: it has a schema, and it is read with get, set and call. It says `type: "env"` in what it answers to `@describe`. The env libraries keep it, not the frames.
+- **An env** is the standard type of what is exposed: it has a schema, and it is read with get, set and call. It says `type: "env"` in what it answers to `@describe`. An env may also have the action `observe`, which tells a visitor when a value changes; an env without it answers `unknown` to that call. The env libraries keep it, not the frames.
 
 ## Files
 
