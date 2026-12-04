@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A portals frame",
+  "description": "One frame of version 1. Every frame names both sides. A frame with a queue is a connection frame, and a frame with an error says that the connection is over. No frame has both. A key that is not named here is ignored.",
+  "oneOf": [{ "$ref": "#/$defs/connection" }, { "$ref": "#/$defs/ended" }],
+  "$defs": {
+    "connection": {
+      "title": "A connection frame",
+      "description": "Where the sender stands in one connection: how far it has taken the other side's entries, and its own entries that are not confirmed yet.",
+      "type": "object",
+      "required": ["from", "to", "sync", "queue"],
+      "properties": {
+        "from": { "$ref": "#/$defs/id" },
+        "to": { "$ref": "#/$defs/id" },
+        "sync": {
+          "description": "The index of the last entry of the other side that the sender has taken. 0 when it has taken none.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "queue": {
+          "description": "The sender's entries that are not confirmed yet, from the oldest on, without skipping one. It may stop before the last. Empty when there are none.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/entry" }
+        },
+        "error": false
+      }
+    },
+    "ended": {
+      "title": "The connection is over",
+      "description": "The sender does not have this connection: it left it, it closed it, it does not let the visitor in, it could not read it, or it never knew it. Nothing answers this frame.",
+      "type": "object",
+      "required": ["from", "to", "error"],
+      "properties": {
+        "from": { "$ref": "#/$defs/id" },
+        "to": { "$ref": "#/$defs/id" },
+        "error": { "$ref": "#/$defs/error" },
+        "queue": false
+      }
+    },
+    "entry": {
+      "title": "An entry of a queue",
+      "description": "It calls or it replies, never both.",
+      "oneOf": [{ "$ref": "#/$defs/callEntry" }, { "$ref": "#/$defs/replyEntry" }]
+    },
+    "callEntry": {
+      "title": "An entry that calls",
+      "type": "object",
+      "required": ["index", "call"],
+      "properties": {
+        "index": { "$ref": "#/$defs/index" },
+        "call": { "$ref": "#/$defs/name" },
+        "payload": { "$ref": "#/$defs/payload" },
+        "reply": false,
+        "error": false
+      }
+    },
+    "replyEntry": {
+      "title": "An entry that replies",
+      "description": "What a call came to: a value, an error, or neither.",
+      "type": "object",
+      "required": ["index", "reply"],
+      "properties": {
+        "index": { "$ref": "#/$defs/index" },
+        "reply": {
+          "description": "The index of the call this answers.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "payload": { "$ref": "#/$defs/payload" },
+        "error": { "$ref": "#/$defs/error" },
+        "call": false
+      },
+      "not": { "type": "object", "required": ["payload", "error"] }
+    },
+    "id": {
+      "title": "An id",
+      "description": "1 to 36 visible ASCII characters, each from ! (0x21) to ~ (0x7E). The host's id is the name it is exposed under: fixed and public. A visitor makes a new id for each connection, from a real random source: 64 random bits or more.",
+      "type": "string",
+      "pattern": "^[!-~]{1,36}$"
+    },
+    "index": {
+      "title": "An index",
+      "description": "Counts one side's entries of a connection. A visitor counts from 1. The host counts from a number that it picks at random when the connection begins.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "name": {
+      "title": "The name of an action",
+      "description": "Names that start with @ are reserved: @enter and @describe.",
+      "type": "string",
+      "minLength": 1
+    },
+    "payload": {
+      "title": "A payload",
+      "description": "Any JSON value: what a call brings, or what it came to. The key is left out when there is none. null is a value of its own, and is not the same as no payload. A portal hands a payload on without reading it."
+    },
+    "error": {
+      "title": "An error",
+      "description": "How a call ends when it does not end in a value, and why a connection is over. A reader that meets a code it does not know reads it as failed.",
+      "type": "object",
+      "required": ["code"],
+      "properties": {
+        "code": { "enum": ["denied", "unknown", "failed", "gone", "timeout"] },
+        "message": {
+          "description": "For people. No reader acts on it.",
+          "type": "string"
+        }
+      }
+    }
+  }
+}

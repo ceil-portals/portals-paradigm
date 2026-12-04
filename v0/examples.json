@@ -1,0 +1,127 @@
+{
+  "frames": {
+    "valid": [
+      { "name": "a single call: entering", "frame": { "to": "sensor", "call": "@enter" } },
+      { "name": "its answer, with the visitor's id", "frame": { "from": "sensor", "payload": { "id": "3a1aa6e2-3fe5-4021-952a-98d812f8c338" } } },
+      { "name": "a single call with a payload", "frame": { "to": "hub", "call": "sum", "payload": [4, 5] } },
+      { "name": "an answer with a value", "frame": { "from": "hub", "payload": 9 } },
+      { "name": "an answer with nothing in it", "frame": { "from": "hub" } },
+      { "name": "an answer that is an error", "frame": { "from": "hub", "error": { "code": "denied", "message": "\"secret\" is not allowed" } } },
+      {
+        "name": "the first frame of a conversation: one call",
+        "frame": { "from": "3a1aa6e2-3fe5-4021-952a-98d812f8c338", "to": "sensor", "sync": 0, "queue": [{ "index": 1, "call": "read" }] }
+      },
+      {
+        "name": "the reply to it",
+        "frame": {
+          "from": "sensor",
+          "to": "3a1aa6e2-3fe5-4021-952a-98d812f8c338",
+          "sync": 1,
+          "queue": [{ "index": 1, "reply": 1, "payload": { "celsius": 21 } }]
+        }
+      },
+      {
+        "name": "a call with a payload, which also confirms the reply before it",
+        "frame": {
+          "from": "3a1aa6e2-3fe5-4021-952a-98d812f8c338",
+          "to": "sensor",
+          "sync": 1,
+          "queue": [{ "index": 2, "call": "echo", "payload": "hello" }]
+        }
+      },
+      {
+        "name": "a reply that is an error",
+        "frame": {
+          "from": "sensor",
+          "to": "3a1aa6e2-3fe5-4021-952a-98d812f8c338",
+          "sync": 3,
+          "queue": [{ "index": 3, "reply": 3, "error": { "code": "unknown", "message": "no method \"watch\"" } }]
+        }
+      },
+      {
+        "name": "a reply with nothing in it",
+        "frame": { "from": "sensor", "to": "3a1aa6e2-3fe5-4021-952a-98d812f8c338", "sync": 4, "queue": [{ "index": 4, "reply": 4 }] }
+      },
+      {
+        "name": "a frame that only says where the sender stands",
+        "frame": { "from": "3a1aa6e2-3fe5-4021-952a-98d812f8c338", "to": "sensor", "sync": 4, "queue": [] }
+      },
+      {
+        "name": "two entries not confirmed yet: a reply, and a call back to the visitor",
+        "frame": {
+          "from": "sensor",
+          "to": "3a1aa6e2-3fe5-4021-952a-98d812f8c338",
+          "sync": 5,
+          "queue": [
+            { "index": 5, "reply": 5, "payload": 1 },
+            { "index": 6, "call": "name" }
+          ]
+        }
+      },
+      {
+        "name": "@describe inside a conversation",
+        "frame": { "from": "3a1aa6e2-3fe5-4021-952a-98d812f8c338", "to": "sensor", "sync": 6, "queue": [{ "index": 7, "call": "@describe" }] }
+      },
+      {
+        "name": "the conversation ended: the env was closed",
+        "frame": { "from": "sensor", "to": "3a1aa6e2-3fe5-4021-952a-98d812f8c338", "error": { "code": "gone", "message": "closed" } }
+      },
+      {
+        "name": "the conversation ended: the receiver never knew it",
+        "frame": { "from": "sensor", "to": "3a1aa6e2-3fe5-4021-952a-98d812f8c338", "error": { "code": "gone", "message": "unknown visitor" } }
+      },
+      {
+        "name": "an error without a message, as the binary wire may deliver it",
+        "frame": { "from": "sensor", "to": "3a1aa6e2-3fe5-4021-952a-98d812f8c338", "error": { "code": "gone" } }
+      },
+      { "name": "leaving", "frame": { "from": "3a1aa6e2-3fe5-4021-952a-98d812f8c338", "to": "sensor", "call": "@leave" } },
+      { "name": "a key nobody knows is ignored", "frame": { "to": "hub", "call": "sum", "payload": [1], "trace": "abc" } }
+    ],
+    "invalid": [
+      { "name": "nothing says which kind it is", "frame": {} },
+      { "name": "not an object", "frame": ["to", "hub"] },
+      { "name": "a conversation frame without sync", "frame": { "from": "a1", "to": "sensor", "queue": [] } },
+      { "name": "a sync below 0", "frame": { "from": "a1", "to": "sensor", "sync": -1, "queue": [] } },
+      { "name": "a sync that is text", "frame": { "from": "a1", "to": "sensor", "sync": "1", "queue": [] } },
+      { "name": "a queue that is not a list", "frame": { "from": "a1", "to": "sensor", "sync": 0, "queue": {} } },
+      { "name": "an id that is not text", "frame": { "from": 5, "to": "sensor", "sync": 0, "queue": [] } },
+      { "name": "an entry with the index 0", "frame": { "from": "a1", "to": "sensor", "sync": 0, "queue": [{ "index": 0, "call": "read" }] } },
+      { "name": "an entry that calls and replies at once", "frame": { "from": "a1", "to": "sensor", "sync": 0, "queue": [{ "index": 1, "call": "read", "reply": 1 }] } },
+      { "name": "an entry that neither calls nor replies", "frame": { "from": "a1", "to": "sensor", "sync": 0, "queue": [{ "index": 1 }] } },
+      {
+        "name": "a reply with a value and an error",
+        "frame": { "from": "sensor", "to": "a1", "sync": 1, "queue": [{ "index": 1, "reply": 1, "payload": 5, "error": { "code": "failed", "message": "no" } }] }
+      },
+      { "name": "an error with a code that does not exist", "frame": { "from": "sensor", "to": "a1", "error": { "code": "busy", "message": "later" } } },
+      { "name": "an error without a code", "frame": { "from": "hub", "error": { "message": "no" } } },
+      { "name": "an answer with a value and an error", "frame": { "from": "hub", "payload": 9, "error": { "code": "failed", "message": "no" } } },
+      { "name": "a single call whose name is not text", "frame": { "to": "hub", "call": 5 } },
+      { "name": "a call that names both ends and is not @leave: inside a conversation a call goes in the queue", "frame": { "from": "a1", "to": "sensor", "call": "read" } }
+    ]
+  },
+  "payloads": {
+    "valid": [
+      { "name": "what @enter answers", "shape": "entered", "payload": { "id": "3a1aa6e2-3fe5-4021-952a-98d812f8c338" } },
+      {
+        "name": "what @describe answers",
+        "shape": "about",
+        "payload": {
+          "id": "sensor",
+          "description": "a C sensor",
+          "schema": {
+            "read": { "description": "The temperature now.", "output": { "celsius": "number" } },
+            "echo": {},
+            "bump": {}
+          }
+        }
+      },
+      { "name": "an env that says nothing about its actions", "shape": "about", "payload": { "id": "hub", "schema": {} } }
+    ],
+    "invalid": [
+      { "name": "an @enter answer without an id", "shape": "entered", "payload": {} },
+      { "name": "an @enter answer whose id is not text", "shape": "entered", "payload": { "id": 7 } },
+      { "name": "a description without the list of actions", "shape": "about", "payload": { "id": "sensor" } },
+      { "name": "an action described by text, not by an object", "shape": "about", "payload": { "id": "sensor", "schema": { "read": "the temperature" } } }
+    ]
+  }
+}

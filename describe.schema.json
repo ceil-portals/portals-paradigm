@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "What @describe answers",
+  "description": "The payload of the reply to the reserved action @describe: what the host says about what it exposes under the name. It is one level above the frame: to the frame it is a payload like any other.",
+  "type": "object",
+  "required": ["actions"],
+  "properties": {
+    "id": {
+      "description": "The name, the host's id: 1 to 36 visible ASCII characters, each from ! (0x21) to ~ (0x7E).",
+      "type": "string",
+      "pattern": "^[!-~]{1,36}$"
+    },
+    "description": { "type": "string" },
+    "type": {
+      "description": "The type of what is exposed under the name, when it keeps an agreement that has a name of its own, such as env. A visitor that does not know the type treats it as its actions.",
+      "type": "string"
+    },
+    "actions": {
+      "description": "The actions exposed under the name, by name.",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/action" }
+    }
+  },
+  "$defs": {
+    "action": {
+      "title": "What the host says about one action",
+      "type": "object",
+      "properties": {
+        "description": { "type": "string" },
+        "input": { "description": "What it takes, in whatever form the host chooses." },
+        "output": { "description": "What it gives, in whatever form the host chooses." }
+      }
+    }
+  }
+}

@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A portals frame",
+  "description": "What an ether hands to the portals core once its packager has unpacked it. Which keys a frame has says which of the five kinds it is. A key that is not named here is ignored.",
+  "oneOf": [
+    { "$ref": "#/$defs/conversation" },
+    { "$ref": "#/$defs/ended" },
+    { "$ref": "#/$defs/leaving" },
+    { "$ref": "#/$defs/singleCall" },
+    { "$ref": "#/$defs/answer" }
+  ],
+  "$defs": {
+    "conversation": {
+      "title": "A conversation frame",
+      "description": "Where the sender stands in one conversation: how far it has taken the other side's entries, and all of its own entries that are not confirmed yet.",
+      "type": "object",
+      "required": ["from", "to", "sync", "queue"],
+      "properties": {
+        "from": { "$ref": "#/$defs/id" },
+        "to": { "$ref": "#/$defs/id" },
+        "sync": {
+          "description": "The index of the last entry of the other side that the sender has taken. 0 when it has taken none.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "queue": {
+          "description": "The sender's entries that are not confirmed yet, oldest first. Empty when there are none.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/entry" }
+        }
+      }
+    },
+    "ended": {
+      "title": "The conversation ended",
+      "description": "The sender does not have this conversation any more: it closed it, or it never knew it. Nothing answers this frame.",
+      "type": "object",
+      "required": ["from", "to", "error"],
+      "properties": {
+        "from": { "$ref": "#/$defs/id" },
+        "to": { "$ref": "#/$defs/id" },
+        "error": { "$ref": "#/$defs/error" },
+        "queue": false
+      }
+    },
+    "leaving": {
+      "title": "Leaving",
+      "description": "The sender ends the conversation from its side. Nothing answers this frame.",
+      "type": "object",
+      "required": ["from", "to", "call"],
+      "properties": {
+        "from": { "$ref": "#/$defs/id" },
+        "to": { "$ref": "#/$defs/id" },
+        "call": { "const": "@leave" },
+        "queue": false,
+        "error": false
+      }
+    },
+    "singleCall": {
+      "title": "A single call",
+      "description": "A call outside any conversation. It is answered on the link it came in on, and nothing is remembered about it.",
+      "type": "object",
+      "required": ["to", "call"],
+      "properties": {
+        "to": { "$ref": "#/$defs/id" },
+        "call": { "$ref": "#/$defs/name" },
+        "payload": { "$ref": "#/$defs/payload" },
+        "from": false,
+        "queue": false
+      }
+    },
+    "answer": {
+      "title": "The answer to a single call",
+      "description": "It names only the env that answers. Answers are matched to calls by their order. It carries a value, an error, or neither.",
+      "type": "object",
+      "required": ["from"],
+      "properties": {
+        "from": { "$ref": "#/$defs/id" },
+        "payload": { "$ref": "#/$defs/payload" },
+        "error": { "$ref": "#/$defs/error" },
+        "to": false,
+        "call": false,
+        "queue": false
+      },
+      "not": { "type": "object", "required": ["payload", "error"] }
+    },
+    "entry": {
+      "title": "An entry of a queue",
+      "description": "It calls or it replies, never both.",
+      "oneOf": [{ "$ref": "#/$defs/callEntry" }, { "$ref": "#/$defs/replyEntry" }]
+    },
+    "callEntry": {
+      "title": "An entry that calls",
+      "type": "object",
+      "required": ["index", "call"],
+      "properties": {
+        "index": { "$ref": "#/$defs/index" },
+        "call": { "$ref": "#/$defs/name" },
+        "payload": { "$ref": "#/$defs/payload" },
+        "reply": false
+      }
+    },
+    "replyEntry": {
+      "title": "An entry that replies",
+      "description": "What a call came to: a value, an error, or neither.",
+      "type": "object",
+      "required": ["index", "reply"],
+      "properties": {
+        "index": { "$ref": "#/$defs/index" },
+        "reply": {
+          "description": "The index of the call this answers.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "payload": { "$ref": "#/$defs/payload" },
+        "error": { "$ref": "#/$defs/error" },
+        "call": false
+      },
+      "not": { "type": "object", "required": ["payload", "error"] }
+    },
+    "id": {
+      "title": "An id",
+      "description": "The id of an exposed env is fixed and public. The id of a visitor is handed out by @enter and is known to the two ends only.",
+      "type": "string"
+    },
+    "index": {
+      "title": "An index",
+      "description": "Counts one side's entries of a conversation, from 1.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "name": {
+      "title": "The name of an action",
+      "description": "Names that start with @ are reserved: @enter, @describe and @leave.",
+      "type": "string"
+    },
+    "payload": {
+      "title": "A payload",
+      "description": "Any JSON value: what a call brings, or what it came to. The key is left out when there is none. The core hands it on without reading it, except for the answer to @enter."
+    },
+    "error": {
+      "title": "An error",
+      "description": "How a call ends when it does not end in a value, and why a conversation ended.",
+      "type": "object",
+      "required": ["code"],
+      "properties": {
+        "code": { "enum": ["denied", "unknown", "failed", "gone", "timeout"] },
+        "message": { "type": "string" }
+      }
+    },
+    "entered": {
+      "title": "What @enter answers",
+      "description": "The payload of the answer to the single call @enter: the id the visitor names itself by from then on.",
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" }
+      }
+    },
+    "about": {
+      "title": "What @describe answers",
+      "description": "The payload of the answer to @describe: what an env says about itself.",
+      "type": "object",
+      "required": ["schema"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "description": { "type": "string" },
+        "schema": {
+          "description": "The env's actions, by name.",
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/action" }
+        }
+      }
+    },
+    "action": {
+      "title": "What an env says about one action",
+      "type": "object",
+      "properties": {
+        "description": { "type": "string" },
+        "input": { "description": "What it takes, in whatever form the env chooses. The core does not read it." },
+        "output": { "description": "What it gives, in whatever form the env chooses. The core does not read it." }
+      }
+    }
+  }
+}

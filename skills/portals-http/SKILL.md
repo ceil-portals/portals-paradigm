@@ -1,0 +1,107 @@
+---
+name: portals-http
+description: This skill covers talking to a portal over HTTP, by hand or from a script, with curl or fetch (entering a name, asking what it offers with @describe, calling its actions, reading the replies, leaving), in version 1 of the frames as the portals paradigm describes them. It applies when a task is to call an action that a portal exposes at an HTTP address, to try or debug a portal with curl, or to read or build the JSON frames of such an exchange.
+---
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+
+# Talk to a portal over HTTP
+
+## What portals is
+
+Portals lets one program call the named actions of another. A program **exposes** actions under a name, a fixed id. A **visitor** enters the name to call its actions. The **host**, the side that exposes, can call the visitor back. A **connection** joins one visitor and one host, from entering to leaving. Everything the two sides say is a **frame**, and there are two kinds. The connection frame `{ from, to, sync, queue }` carries the sender's calls and replies, its **entries**, and in `sync` how far it has taken the other side's. The ended frame `{ from, to, error }` says that the connection is over. An **ether** carries the frames: HTTP, a socket, a serial line.
+
+The paradigm's README, `../../README.md` from this file, is the law, and every exact answer is there. This file says what to do and in what order, and cites the README's rules by number.
+
+## Before anything else
+
+1. Read the README whole. It is short, and every step below leans on it.
+2. Know the repository's other files, beside its README:
+   - `frame.schema.json`: the frame as JSON Schema.
+   - `describe.schema.json`: what the reserved action `@describe` answers.
+   - `examples.json`: frames and `@describe` answers, right and wrong, each with a name.
+   - `check.mjs`: checks frames against the schema. From the repository's folder, `node check.mjs` checks the examples, and `node check.mjs frames.jsonl` checks frames of your own, one per line. It needs Node 22 or later and nothing else.
+3. `v0/`, beside the README too, holds the earlier version of the frames. Take nothing from it into version 1. The wrong examples in `examples.json` show some of its frames.
+
+## What you need
+
+You need the portal's address (`$PORTAL` below), the name to enter (`sensor` below), and a token when the portal requires one. The frames below are the exchange in the README's section "Over HTTP", in the same order.
+
+For each connection, keep these from one request to the next:
+
+- your id;
+- your next index;
+- the last index of theirs that you took: your `sync`;
+- your entries that are not confirmed yet.
+
+Build every connection frame you send from them: your `sync`, and your entries that are not confirmed yet, oldest first, as rule 7 says.
+
+## The steps
+
+1. **Make an id** (rule 1). `openssl rand -hex 8` prints 16 hex digits, which are 64 random bits. Below, `3a1aa6e23fe54021` stands for yours.
+
+2. **Enter** (rule 2):
+
+   ```sh
+   curl -sS -w '\n%{http_code}\n' -X POST "$PORTAL" \
+     -H 'Content-Type: application/json' \
+     -d '{"from":"3a1aa6e23fe54021","to":"sensor","sync":0,"queue":[{"index":1,"call":"@enter"}]}'
+   ```
+
+   With a token, add `-H "Authorization: Bearer $TOKEN"`. curl prints the body, then the status on a line of its own. Every later step is the same command with another frame. From a script it is `fetch(portal, { method: "POST", headers: { "Content-Type": "application/json" }, body })` with the frame as the body text, and `await response.text()`, which is `""` for an empty body.
+
+3. **Read the answer.** You are in when it is the reply to `@enter`:
+
+   ```
+   ← {"from":"sensor","to":"3a1aa6e23fe54021","sync":1,"queue":[{"index":40961,"reply":1}]}
+   ```
+
+   Take it whatever its index, and do not read a payload in it (rule 4). Your `sync` is now 40961. Its `sync`, 1, confirms your `@enter` (rule 18), so your queue is empty, and your next index is 2 (rule 6). On an empty body, send the same frame again (rule 2). On anything else, see "When something else comes back" below.
+
+4. **Ask what the name offers**, with a call to `@describe` at your next index:
+
+   ```
+   → {"from":"3a1aa6e23fe54021","to":"sensor","sync":40961,"queue":[{"index":2,"call":"@describe"}]}
+   ← {"from":"sensor","to":"3a1aa6e23fe54021","sync":2,"queue":[{"index":40962,"reply":2,"payload":{"id":"sensor","description":"A temperature sensor","actions":{"read":{"description":"The temperature now.","output":{"celsius":"number"}}}}}]}
+   ```
+
+   Its `reply`, 2, is the index of your call (README, "The keys"), and its `sync`, 2, confirms that call (rule 18). Its index, 40962, is the next after your `sync`, so take it (rule 8): your `sync` is now 40962. The payload is what `describe.schema.json` describes, with the actions by name.
+
+5. **Call an action** the same way, with its name, and with a `payload` when it takes one:
+
+   ```
+   → {"from":"3a1aa6e23fe54021","to":"sensor","sync":40962,"queue":[{"index":3,"call":"read"}]}
+   ← {"from":"sensor","to":"3a1aa6e23fe54021","sync":3,"queue":[{"index":40963,"reply":3,"payload":{"celsius":21}}]}
+   ```
+
+   Its `sync`, 3, confirms your call. Take the reply: your `sync` is now 40963.
+
+6. **Confirm** what you took. With nothing else to send, send your `sync` with an empty queue (rule 18):
+
+   ```
+   → {"from":"3a1aa6e23fe54021","to":"sensor","sync":40963,"queue":[]}
+   ← {"from":"sensor","to":"3a1aa6e23fe54021","sync":3,"queue":[]}
+   ```
+
+   The answer may be a frame like this one, or an empty body.
+
+7. **Leave** (rule 10). Nothing answers, so the body is empty:
+
+   ```
+   → {"from":"3a1aa6e23fe54021","to":"sensor","error":{"code":"gone","message":"left"}}
+   ```
+
+## When something else comes back
+
+- **An empty body.** The portal had nothing to say for now. To hear a reply that comes later, or a call from the host, send your newest frame again. The portal may hold that request open for a while (README, "Over HTTP").
+- **A frame whose `sync` confirms your call, with no reply to it.** The call was taken and its action has not ended. Take the call out of your queue, and send your newest frame again until the reply comes.
+- **No response, or a status that is not `2xx`, `401`, `403` or `404`.** Wait, then send the same frame again. The README's section "Over HTTP" says why that is safe.
+- **401, 403 or 404.** Stop, and do not ask again (README, "Over HTTP").
+- **An entry that is not the next after your `sync`.** Skip it, and keep your `sync`, as rule 8 says. Say your `sync` in your next frame all the same (rule 18).
+- **A frame with more than one entry.** Take them in order, one at a time, as rule 8 says.
+- **A call from the host**, an entry with `call`. Run it, then send a reply entry at your next index, with `reply` set to the call's index (rules 16, 17). For an action you do not have, reply with the error `unknown` (README, "The error codes"). For `@enter`, reply with `failed`, and for `@describe` with `unknown` (README, "The reserved names"), as for any reserved name you do not know (rule 14).
+- **A reply with an error.** The call ended without a value. The README's table "The error codes" says what each code means.
+- **An error in the reply to `@enter`.** You are not let in. Send the ended frame, with that error (rule 4).
+- **A connection frame with no reply to `@enter`, in answer to your first frame, every time.** The host still knows a connection under your id. Make a new id and enter again (rule 1).
+- **The ended frame.** The connection is over: do not answer it (rule 10). With `denied`, you are not let in (rule 3). With `gone` in answer to your first frame, the portal exposes nothing under that name (rule 11). With `gone` later, the result of each call that still waited is not known (README, "The error codes"). With `failed`, read "The error codes", and check your frames with `check.mjs`. To go on, enter again with a new id (rules 1, 2).
+
+Numbers to start from, not rules: a portal holds a request for up to 25 seconds. After a failure, a client waits half a second, then twice as long each time, up to 30 seconds, and gives up after a minute of failures. After an empty body that came at once, it waits a quarter of a second before it asks again.
