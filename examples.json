@@ -3,22 +3,22 @@
   "frames": {
     "valid": [
       {
-        "name": "the first frame of a connection: the visitor names itself and calls @enter",
+        "name": "the first frame of a connection: the visitor's id, and the call @enter",
         "frame": { "from": "3a1aa6e2-3fe5-4021-952a-98d812f8c338", "to": "sensor", "sync": 0, "queue": [{ "index": 1, "call": "@enter" }] },
         "bytes": "8500782433613161613665322d336665352d343032312d393532612d3938643831326638633333386673656e736f7200814982016640656e746572"
       },
       {
-        "name": "the reply to it: the visitor is in, and the host counts from a number it picked at random",
+        "name": "the reply to it: the visitor is admitted, and the host counts from a random number",
         "frame": { "from": "sensor", "to": "3a1aa6e2-3fe5-4021-952a-98d812f8c338", "sync": 1, "queue": [{ "index": 40961, "reply": 1 }] },
         "bytes": "85006673656e736f72782433613161613665322d336665352d343032312d393532612d3938643831326638633333380181468319a0010100"
       },
       {
-        "name": "the visitor is not let in",
+        "name": "the visitor is rejected",
         "frame": { "from": "sensor", "to": "3a1aa6e2-3fe5-4021-952a-98d812f8c338", "error": { "code": "denied", "message": "\"@enter\" is not allowed" } },
         "bytes": "85036673656e736f72782433613161613665322d336665352d343032312d393532612d39386438313266386333333801772240656e74657222206973206e6f7420616c6c6f776564"
       },
       {
-        "name": "a call, whose sync shows that the visitor heard the host's reply",
+        "name": "a call, whose sync acknowledges the host's reply",
         "frame": { "from": "3a1aa6e2-3fe5-4021-952a-98d812f8c338", "to": "sensor", "sync": 40961, "queue": [{ "index": 2, "call": "read" }] },
         "bytes": "8500782433613161613665322d336665352d343032312d393532612d3938643831326638633333386673656e736f7219a001814782026472656164"
       },
@@ -53,7 +53,7 @@
         "bytes": "85006673656e736f72782433613161613665322d336665352d343032312d393532612d393864383132663863333338048158188419a0040402716e6f20616374696f6e2022776174636822"
       },
       {
-        "name": "a reply with nothing in it",
+        "name": "a reply that carries nothing",
         "frame": { "from": "sensor", "to": "3a1aa6e2-3fe5-4021-952a-98d812f8c338", "sync": 5, "queue": [{ "index": 40965, "reply": 5 }] },
         "bytes": "85006673656e736f72782433613161613665322d336665352d343032312d393532612d3938643831326638633333380581468319a0050500"
       },
@@ -63,12 +63,12 @@
         "bytes": "85006673656e736f72782433613161613665322d336665352d343032312d393532612d3938643831326638633333380681488419a006060041f6"
       },
       {
-        "name": "a frame that only says where the sender stands",
+        "name": "a frame with an empty queue, which carries only the sender's sync",
         "frame": { "from": "3a1aa6e2-3fe5-4021-952a-98d812f8c338", "to": "sensor", "sync": 40966, "queue": [] },
         "bytes": "8500782433613161613665322d336665352d343032312d393532612d3938643831326638633333386673656e736f7219a00680"
       },
       {
-        "name": "two entries not confirmed yet: a reply, and a call back to the visitor",
+        "name": "two unacknowledged entries: a reply, and a call to the visitor",
         "frame": {
           "from": "sensor",
           "to": "3a1aa6e2-3fe5-4021-952a-98d812f8c338",
@@ -81,7 +81,7 @@
         "bytes": "85006673656e736f72782433613161613665322d336665352d343032312d393532612d3938643831326638633333380782488419a00707004101498219a008646e616d65"
       },
       {
-        "name": "a queue cut short: the sender has more waiting, and sends its oldest two",
+        "name": "a queue that stops early: the sender has more entries, and sends its oldest two",
         "frame": {
           "from": "3a1aa6e2-3fe5-4021-952a-98d812f8c338",
           "to": "sensor",
@@ -104,22 +104,22 @@
         "bytes": "8503782433613161613665322d336665352d343032312d393532612d3938643831326638633333386673656e736f7204646c656674"
       },
       {
-        "name": "the connection is over: the host stopped exposing the name",
+        "name": "the ended frame: the host stopped exposing the name",
         "frame": { "from": "sensor", "to": "3a1aa6e2-3fe5-4021-952a-98d812f8c338", "error": { "code": "gone", "message": "closed" } },
         "bytes": "85036673656e736f72782433613161613665322d336665352d343032312d393532612d3938643831326638633333380466636c6f736564"
       },
       {
-        "name": "the connection is over: the sender does not know it. No message, as the bytes form may deliver it",
+        "name": "the ended frame: the sender does not know the connection. The message is omitted",
         "frame": { "from": "sensor", "to": "3a1aa6e2-3fe5-4021-952a-98d812f8c338", "error": { "code": "gone" } },
         "bytes": "84036673656e736f72782433613161613665322d336665352d343032312d393532612d39386438313266386333333804"
       },
       {
-        "name": "the connection is over: the sender could not read something",
+        "name": "the ended frame: the sender could not read something",
         "frame": { "from": "3a1aa6e2-3fe5-4021-952a-98d812f8c338", "to": "sensor", "error": { "code": "failed", "message": "entry 40969 cannot be read" } },
         "bytes": "8503782433613161613665322d336665352d343032312d393532612d3938643831326638633333386673656e736f7203781a656e7472792034303936392063616e6e6f742062652072656164"
       },
       {
-        "name": "a key nobody knows is ignored, and the bytes have no place for it",
+        "name": "an unknown key is ignored, and the bytes do not carry it",
         "frame": { "from": "3a1aa6e2-3fe5-4021-952a-98d812f8c338", "to": "sensor", "sync": 40968, "queue": [], "trace": "abc" },
         "bytes": "8500782433613161613665322d336665352d343032312d393532612d3938643831326638633333386673656e736f7219a00880"
       },
@@ -130,17 +130,17 @@
       }
     ],
     "invalid": [
-      { "name": "version 0's single call: nothing calls at the top of a frame any more", "frame": { "to": "sensor", "call": "@enter" } },
-      { "name": "version 0's answer to a single call", "frame": { "from": "sensor", "payload": { "id": "3a1aa6e2-3fe5-4021-952a-98d812f8c338" } } },
-      { "name": "version 0's leaving", "frame": { "from": "3a1aa6e2-3fe5-4021-952a-98d812f8c338", "to": "sensor", "call": "@leave" } },
-      { "name": "a frame that names one side only", "frame": { "to": "sensor", "sync": 0, "queue": [{ "index": 1, "call": "@enter" }] } },
+      { "name": "a call at the top of a frame, as in the earlier version", "frame": { "to": "sensor", "call": "@enter" } },
+      { "name": "a payload at the top of a frame, as in the earlier version", "frame": { "from": "sensor", "payload": { "id": "3a1aa6e2-3fe5-4021-952a-98d812f8c338" } } },
+      { "name": "the call @leave at the top of a frame, as in the earlier version", "frame": { "from": "3a1aa6e2-3fe5-4021-952a-98d812f8c338", "to": "sensor", "call": "@leave" } },
+      { "name": "a frame with a to and no from", "frame": { "to": "sensor", "sync": 0, "queue": [{ "index": 1, "call": "@enter" }] } },
       { "name": "a frame with a queue and an error", "frame": { "from": "sensor", "to": "a1", "sync": 4, "queue": [], "error": { "code": "gone" } } },
-      { "name": "nothing says which kind it is", "frame": { "from": "a1", "to": "sensor" } },
+      { "name": "a frame with neither queue nor error", "frame": { "from": "a1", "to": "sensor" } },
       { "name": "not an object", "frame": ["to", "hub"] },
       { "name": "a connection frame without sync", "frame": { "from": "a1", "to": "sensor", "queue": [] } },
       { "name": "a sync below 0", "frame": { "from": "a1", "to": "sensor", "sync": -1, "queue": [] } },
       { "name": "a sync that is text", "frame": { "from": "a1", "to": "sensor", "sync": "1", "queue": [] } },
-      { "name": "a sync above the top number", "frame": { "from": "a1", "to": "sensor", "sync": 4294967296, "queue": [] } },
+      { "name": "a sync above 4,294,967,295", "frame": { "from": "a1", "to": "sensor", "sync": 4294967296, "queue": [] } },
       { "name": "a queue that is not a list", "frame": { "from": "a1", "to": "sensor", "sync": 0, "queue": {} } },
       { "name": "an id that is not text", "frame": { "from": 5, "to": "sensor", "sync": 0, "queue": [] } },
       { "name": "an empty id", "frame": { "from": "", "to": "sensor", "sync": 0, "queue": [] } },
@@ -148,8 +148,8 @@
       { "name": "an id with a space in it", "frame": { "from": "a 1", "to": "sensor", "sync": 0, "queue": [] } },
       { "name": "an id with a letter outside ASCII", "frame": { "from": "a1", "to": "sensör", "sync": 0, "queue": [] } },
       { "name": "an entry with the index 0", "frame": { "from": "a1", "to": "sensor", "sync": 0, "queue": [{ "index": 0, "call": "read" }] } },
-      { "name": "an entry with an index above the top number", "frame": { "from": "a1", "to": "sensor", "sync": 0, "queue": [{ "index": 4294967296, "call": "read" }] } },
-      { "name": "an entry that calls and replies at once", "frame": { "from": "a1", "to": "sensor", "sync": 0, "queue": [{ "index": 1, "call": "read", "reply": 1 }] } },
+      { "name": "an entry with an index above 4,294,967,295", "frame": { "from": "a1", "to": "sensor", "sync": 0, "queue": [{ "index": 4294967296, "call": "read" }] } },
+      { "name": "an entry that both calls and replies", "frame": { "from": "a1", "to": "sensor", "sync": 0, "queue": [{ "index": 1, "call": "read", "reply": 1 }] } },
       { "name": "an entry that neither calls nor replies", "frame": { "from": "a1", "to": "sensor", "sync": 0, "queue": [{ "index": 1 }] } },
       { "name": "a call with an empty name", "frame": { "from": "a1", "to": "sensor", "sync": 0, "queue": [{ "index": 1, "call": "" }] } },
       {
@@ -161,31 +161,31 @@
         "frame": { "from": "sensor", "to": "a1", "sync": 1, "queue": [{ "index": 1, "reply": 1, "payload": 5, "error": { "code": "failed", "message": "no" } }] }
       },
       {
-        "name": "an error with a code that is not one of the five: nobody sends it, and a reader that meets it reads it as failed",
+        "name": "an error with a code that is not one of the five: no writer sends it, and a receiver reads it as failed (rule 14)",
         "frame": { "from": "sensor", "to": "a1", "error": { "code": "busy", "message": "later" } }
       },
       { "name": "an error without a code", "frame": { "from": "sensor", "to": "a1", "error": { "message": "no" } } }
     ],
     "dropped": [
-      { "name": "bytes that are not CBOR at all: a break, with nothing open", "bytes": "ff" },
+      { "name": "bytes that are not CBOR: a break byte with no indefinite-length item open", "bytes": "ff" },
       {
-        "name": "the first frame of a connection as JSON text, where bytes are read",
+        "name": "the first frame of a connection as JSON text, where CBOR is expected",
         "bytes": "7b2266726f6d223a226131222c22746f223a2273656e736f72222c2273796e63223a302c227175657565223a5b7b22696e646578223a312c2263616c6c223a2240656e746572227d5d7d"
       },
       {
-        "name": "a value that is not a list: the first frame of a connection as a map, with the keys of the text",
+        "name": "a map, not a list: the first frame of a connection with the keys of the JSON text",
         "bytes": "a46466726f6d62613162746f6673656e736f726473796e630065717565756581a265696e646578016463616c6c6640656e746572"
       },
-      { "name": "a list that opens with 1, as the single call of version 0 does", "bytes": "85016261316673656e736f7200814982016640656e746572" },
-      { "name": "a list that opens with 2, as the answer to a single call of version 0 does", "bytes": "85026261316673656e736f7200814982016640656e746572" },
-      { "name": "a list that opens with 4, a number that version 1 does not know", "bytes": "85046261316673656e736f7200814982016640656e746572" },
-      { "name": "a from that is not text: bytes", "bytes": "85004261316673656e736f7200814982016640656e746572" },
-      { "name": "a frame cut short before its to", "bytes": "8500626131" },
+      { "name": "a list that starts with 1, which the earlier version used", "bytes": "85016261316673656e736f7200814982016640656e746572" },
+      { "name": "a list that starts with 2, which the earlier version used", "bytes": "85026261316673656e736f7200814982016640656e746572" },
+      { "name": "a list that starts with 4, a number that version 1 does not know", "bytes": "85046261316673656e736f7200814982016640656e746572" },
+      { "name": "a from that is a byte string, not a text string", "bytes": "85004261316673656e736f7200814982016640656e746572" },
+      { "name": "a frame that ends before its to", "bytes": "8500626131" },
       { "name": "a list of two items: 0 and a from, with no to", "bytes": "8200626131" },
       { "name": "a 9-byte number as the first item", "bytes": "851b00000000000000006261316673656e736f7200814982016640656e746572" },
       { "name": "a 9-byte number as the length of the list", "bytes": "9b0000000000000005006261316673656e736f7200814982016640656e746572" },
-      { "name": "a list that does not state its length", "bytes": "9f006261316673656e736f7200814982016640656e746572ff" },
-      { "name": "a from that does not state its length", "bytes": "85007f626131ff6673656e736f7200814982016640656e746572" },
+      { "name": "an indefinite-length list", "bytes": "9f006261316673656e736f7200814982016640656e746572ff" },
+      { "name": "an indefinite-length from", "bytes": "85007f626131ff6673656e736f7200814982016640656e746572" },
       { "name": "an empty from", "bytes": "8500606673656e736f7200814982016640656e746572" },
       { "name": "an empty to", "bytes": "85006261316000814982016640656e746572" },
       {
@@ -208,7 +208,7 @@
     "schema": "describe.schema.json",
     "valid": [
       {
-        "name": "what @describe answers",
+        "name": "what @describe returns",
         "payload": {
           "id": "sensor",
           "description": "a C sensor",
@@ -219,16 +219,16 @@
           }
         }
       },
-      { "name": "a name with no actions to list", "payload": { "id": "hub", "actions": {} } },
+      { "name": "a name with no actions", "payload": { "id": "hub", "actions": {} } },
       {
-        "name": "a name of a type, here an env: it names the type, and lists only the actions of its own, here none",
+        "name": "a name with a type, here an env: the description states the type, and lists only the actions that the type does not define, here none",
         "payload": { "id": "thermostat", "description": "a thermostat", "type": "env", "actions": {} }
       }
     ],
     "invalid": [
       { "name": "a description without the list of actions", "payload": { "id": "sensor" } },
-      { "name": "version 0's key for the list of actions", "payload": { "id": "sensor", "schema": { "read": {} } } },
-      { "name": "an action described by text, not by an object", "payload": { "id": "sensor", "actions": { "read": "the temperature" } } }
+      { "name": "the key schema for the list of actions, as in the earlier version", "payload": { "id": "sensor", "schema": { "read": {} } } },
+      { "name": "an action described by a string, not by an object", "payload": { "id": "sensor", "actions": { "read": "the temperature" } } }
     ]
   }
 }
