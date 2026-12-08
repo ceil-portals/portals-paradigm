@@ -1,15 +1,15 @@
-# The frames of examples.json as bytes, for a library that reads no JSON. check.mjs makes this file from
-# examples.json: change that file, then run `node check.mjs --write`.
+# The frames of examples.json as bytes, for a library that does not read JSON. check.mjs generates this file
+# from examples.json: change that file, then run `node check.mjs --write`.
 #
-# A line that starts with # is a comment, and an empty line is skipped. The first other line says which version
-# of the frames the cases are. Each line after it is one case:
+# A line that starts with # is a comment, and an empty line is skipped. The first remaining line states the
+# version of the frames in the test cases. Each line after it is one test case:
 #
 #   frames <version>
-#   valid <hex> <name>   a frame as a writer writes it: a reader takes it, and writes it again as the same bytes
+#   valid <hex> <name>   a frame as a writer writes it: a reader accepts it, and writes it again as the same bytes
 #   drop <hex> <name>    bytes that are not a frame, which a reader drops (rule 13)
 #
-# One space between the fields. The hex is lower case, two digits a byte. The name runs to the end of the line.
-# Lines end with a line feed alone, the file is UTF-8, and no line is longer than 8191 bytes.
+# One space between the fields. The hex is lower case, two digits per byte. The name runs to the end of the line.
+# Lines end with a single line feed, the file is UTF-8, and no line is longer than 8191 bytes.
 frames 1
 
 valid 8500782433613161613665322d336665352d343032312d393532612d3938643831326638633333386673656e736f7200814982016640656e746572 the first frame of a connection: the visitor names itself and calls @enter
