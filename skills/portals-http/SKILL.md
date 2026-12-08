@@ -14,26 +14,26 @@ The paradigm's README, `../../README.md` relative to this file, is the authorita
 
 ## Before anything else
 
-1. Read the whole README first. It is short, and every step below relies on it.
+1. Read the whole README first. Every step below relies on it.
 2. Know the repository's other files, next to its README:
    - `frame.schema.json`: the frame as JSON Schema.
    - `describe.schema.json`: what the reserved action `@describe` returns.
    - `examples.json`: frames and `@describe` results, valid and invalid, each with a name.
    - `check.mjs`: checks frames against the schema. From the repository's folder, `node check.mjs` checks the examples, and `node check.mjs frames.jsonl` checks your own frames, one per line. It requires Node 22 or later and nothing else.
-3. `v0/`, also next to the README, holds the earlier version of the frames. Do not carry anything from it into version 1. The invalid examples in `examples.json` show some of its frames.
+3. `v0/`, also next to the README, holds the earlier version of the frames, and nothing from it is used with version 1.
 
 ## What you need
 
 You need the portal's address (`$PORTAL` below), the name to enter (`sensor` below), and a token if the portal requires one. The frames below are the exchange in the README's section "Over HTTP", in the same order.
 
-For each connection, keep these from one request to the next:
+For each connection, keep these from one request to the next, as the README's section "What each side keeps" describes:
 
 - your id;
 - your next index;
-- the last index of theirs that you accepted, which is your `sync`;
-- your entries that are not acknowledged yet.
+- your `sync`: the index of the last entry of the other side that you have accepted;
+- your queue: your entries that the other side has not acknowledged yet.
 
-Build every connection frame you send from them: your `sync`, and your entries that are not acknowledged yet, oldest first, as rule 7 requires.
+Build every connection frame you send from them: your `sync`, and your queue, oldest first, as rule 7 requires.
 
 ## The steps
 
@@ -92,16 +92,17 @@ Build every connection frame you send from them: your `sync`, and your entries t
 
 ## When something else comes back
 
-- **An empty body.** The portal had nothing to send at that moment. To receive a reply that comes later, or a call from the host, resend your newest frame. The portal may hold that request open for a while (README, "Over HTTP").
+- **An empty body.** The portal had nothing to send at that moment. To receive a reply that comes later, or a call from the host, resend your newest frame. The portal may hold that request open for a while (README, "Over HTTP"). If the body is empty every time, check your frame with `check.mjs`, because a body that is not a frame is dropped (rule 13).
 - **A frame whose `sync` acknowledges your call, with no reply to it.** The call was accepted and its action has not ended. Remove the call from your queue, and resend your newest frame until the reply comes.
+- **A frame whose `sync` does not acknowledge your call.** The host has not accepted the call yet (rule 8). Keep the call in your queue with the same index, and resend your newest frame.
 - **No response, or a status that is not `2xx`, `401`, `403` or `404`.** Wait, then resend the same frame. The README's section "Over HTTP" explains why that is safe.
 - **401, 403 or 404.** Stop, and send no further requests (README, "Over HTTP").
 - **An entry that is not the next after your `sync`.** Skip it, and keep your `sync`, as rule 8 requires. Still send your `sync` in your next frame (rule 18).
 - **A frame with more than one entry.** Accept the entries in order, one at a time, as rule 8 requires.
-- **A call from the host**, an entry with `call`. Run it, then send a reply entry at your next index, with `reply` set to the call's index (rules 16, 17). For an action you do not have, reply with the error `unknown` (README, "The error codes"). For `@enter`, reply with `failed`, and for `@describe` with `unknown` (README, "The reserved names"), as for any reserved name you do not know (rule 14).
-- **A reply with an error.** The call ended without a value. The README's table "The error codes" explains what each code means.
+- **A call from the host**, an entry with `call`. Run it, then send a reply entry at your next index, with `reply` set to the call's index (rules 16, 17). The README's section "When a call is accepted" lists what the reply carries. For an action you do not have, reply with the error `unknown`. For `@enter`, reply with `failed`. For `@describe`, and for any other name that starts with `@`, reply with `unknown` (rule 14).
+- **A reply with an error.** The call ended without a value. The README's table "The error codes" explains what each code means when the host itself sends it. A code can also come from the action, and then the action or its type defines what it means.
 - **An error in the reply to `@enter`.** You are rejected. Send the ended frame, with that error (rule 4).
 - **A connection frame with no reply to `@enter`, in response to your first frame, every time.** The host still knows a connection under your id. Make a new id and enter again (rule 1).
-- **The ended frame.** The connection is over: do not respond to it (rule 10). With `denied`, you are rejected (rule 3). With `gone` in response to your first frame, the portal exposes nothing under that name (rule 11). With `gone` later, the result of each call that was still pending is not known (README, "The error codes"). With `failed`, read "The error codes", and check your frames with `check.mjs`. To continue, enter again with a new id (rules 1, 2).
+- **The ended frame.** The connection is over: do not respond to it (rule 10). With `denied`, you are rejected (rule 3). With `gone` in response to your first frame, the portal exposes nothing under that name (rule 11). With `gone` later, the result of each call that was still pending is not known (README, "The error codes"). With `failed` in response to your first frame, the host cannot hold another visitor: enter again later (rule 3). With `failed` later, something in a frame of yours could not be read (rule 15): check your frames with `check.mjs`. To continue, enter again with a new id (rules 1, 2).
 
 The following numbers are a starting point, not rules. A portal holds a request for up to 25 seconds. After a failure, a client waits half a second, then twice as long each time, up to 30 seconds, and gives up after a minute of failures. After an empty body that came immediately, it waits a quarter of a second before it polls again.
