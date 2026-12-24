@@ -95,7 +95,7 @@
     },
     "payload": {
       "title": "A payload",
-      "description": "Any JSON value: the input of a call, or its result. The key is omitted when there is none. null is a value in its own right, and is not the same as no payload. A portal passes a payload on without reading it."
+      "description": "Any JSON value: the input of a call, or its result. The key is omitted when there is none. null is a value in its own right, and is not the same as no payload. A portals core passes a payload on without reading it."
     },
     "error": {
       "title": "An error",

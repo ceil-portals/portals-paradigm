@@ -1,34 +1,34 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "What @describe returns",
-  "description": "The payload of the reply to the reserved action @describe: the host's description of what it exposes under the name. It is one level above the frame, which treats it as a payload like any other.",
+  "description": "The payload of the reply to the reserved action @describe: a side's description of what it provides. A host describes what it exposes under the name, and a visitor the actions that it provides for the host to call. It is one level above the frame, which treats it as a payload like any other.",
   "type": "object",
   "required": ["actions"],
   "properties": {
     "id": {
-      "description": "The name, the host's id: 1 to 36 visible ASCII characters, each from ! (0x21) to ~ (0x7E).",
+      "description": "The name, the host's id: 1 to 36 visible ASCII characters, each from ! (0x21) to ~ (0x7E). A visitor's description has none.",
       "type": "string",
       "pattern": "^[!-~]{1,36}$"
     },
     "description": { "type": "string" },
     "type": {
-      "description": "The type of what is exposed under the name, if it implements a named type such as env. A visitor that does not know the type treats what is exposed as its actions alone.",
+      "description": "The type of what the side provides, if it implements a named type such as space. A side that does not know the type treats what is provided as its actions alone.",
       "type": "string"
     },
     "actions": {
-      "description": "The actions exposed under the name, by name.",
+      "description": "The actions that the side provides, by name.",
       "type": "object",
       "additionalProperties": { "$ref": "#/$defs/action" }
     }
   },
   "$defs": {
     "action": {
-      "title": "The host's description of one action",
+      "title": "The description of one action",
       "type": "object",
       "properties": {
         "description": { "type": "string" },
-        "input": { "description": "What it takes, in whatever form the host chooses." },
-        "output": { "description": "What it returns, in whatever form the host chooses." }
+        "input": { "description": "What it takes, in whatever form the side chooses." },
+        "output": { "description": "What it returns, in whatever form the side chooses." }
       }
     }
   }
