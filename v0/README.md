@@ -89,7 +89,7 @@ Names that start with `@` are reserved. An env cannot have an action with such a
 | --- | --- | --- |
 | Kinds of frame | 5 | 2 |
 | Keys at the top of a frame | 7 | 5: no `call`, no `payload` |
-| Entering | A single call. The env assigns the visitor's id | The visitor's first entry. The visitor makes the id, and the env counts from a random number |
+| Entering | A single call. The env assigns the visitor's id | The visitor's first entry. The visitor makes the id, and the host counts from a random number |
 | A call outside a conversation | Yes | No |
 | Leaving | A separate frame | The ended frame |
 | What a queue carries | Every entry that is not acknowledged | Oldest first. It may stop before the last one |
@@ -102,7 +102,7 @@ Version 1 gives up three things:
 
 - A call without entering. To call `@describe`, or to call one action once, a visitor enters, calls and leaves: five frames where version 0 has two.
 - The env choosing the visitor's id.
-- Small numbers on the env's side. Packed as bytes, its `index` and the visitor's `sync` take 3 bytes where they mostly took 1.
+- Small numbers on the host's side. Packed as bytes, its `index` and the visitor's `sync` take 3 bytes where they mostly took 1.
 
 ## Testing
 

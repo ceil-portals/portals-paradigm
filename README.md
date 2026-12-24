@@ -326,7 +326,7 @@ A client that only makes requests cannot be reached: a frame reaches it only as 
 
 A server can send a frame only in a response, and a response can be lost. So while the server has unacknowledged entries for a connection, the response to each frame of that connection carries them.
 
-Over HTTP, with each frame as text, the exchange in [An exchange, step by step](#an-exchange-step-by-step) looks like this, with the visitor's id `3a1aa6e23fe54021` in full. The responses of steps 4 and 5 are empty. Each request body (`→`) is followed by the body of its response (`←`):
+Over HTTP, with each frame as text, the exchange in [An exchange, step by step](#an-exchange-step-by-step) looks like this, with the visitor's id `3a1aa6e23fe54021` in full. The responses of steps 4 and 5 are empty, and a server may hold such a request for a while before it responds (long polling). Each request body (`→`) is followed by the body of its response (`←`):
 
 ```
 1 → {"from":"3a1aa6e23fe54021","to":"sensor","sync":0,"queue":[{"index":1,"call":"@enter"}]}
@@ -390,7 +390,7 @@ Three things hold for this version of the frames and for every later version:
 - **Finding a name**: how a visitor learns the name to enter, and, over HTTP, the address of the server that exposes it.
 - **Types of what is exposed**, such as the space (see [Terminology](#terminology)), are agreements above the frames, not frames. The host states the type in its reply to `@describe`.
 - **Entering again after `gone`.** A library does not do it automatically. The application that uses the library decides.
-- **Sizes and times**: how large a frame may be, how often a side resends its entries (rule 18), how long a server holds a request over HTTP, and how long a client waits before it polls again. Each library, or each program, sets them. The interval at which a side resends must be longer than the round-trip time. Otherwise, it resends entries whose acknowledgement is still in transit.
+- **Sizes and times**: how large a frame may be, how often a side resends its entries (rule 18), how long a server holds a request over HTTP, and how long a client waits before it polls again. Each library, or each program, sets them. A side that resends at an interval shorter than the round-trip time resends entries whose acknowledgement is still in transit.
 - **When a quiet connection is forgotten, and how many connections a portals core holds.** Each library sets that. [Beginning a connection](#beginning-a-connection) describes a case that only forgetting clears.
 
 ## Licence

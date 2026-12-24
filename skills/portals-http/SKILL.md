@@ -81,7 +81,7 @@ Build every connection frame you send from them: your `sync`, and your queue, ol
    → {"from":"3a1aa6e23fe54021","to":"sensor","sync":40963,"queue":[]}
    ```
 
-   The body of the response is empty, because the host has nothing left to send.
+   The body of the response is empty, because the host has nothing left to send. The server may hold the request for a while before it responds (long polling).
 
 7. **Leave** (rule 10). No frame comes back, so the body is empty:
 
