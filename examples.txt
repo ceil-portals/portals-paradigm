@@ -6,6 +6,7 @@
 #
 #   frames <version>
 #   valid <hex> <name>   a frame as a writer writes it: a reader accepts it, and writes it again as the same bytes
+#   other <hex> <name>   a frame of another version: a reader reads its two ids and nothing else (rule 20)
 #   drop <hex> <name>    bytes that are not a frame, which a reader drops (rule 13)
 #
 # One space between the fields. The hex is lower case, two digits per byte. The name runs to the end of the line.
@@ -32,12 +33,15 @@ valid 8503782433613161613665322d336665352d343032312d393532612d393864383132663863
 valid 8500782433613161613665322d336665352d343032312d393532612d3938643831326638633333386673656e736f7219a00880 an unknown key is ignored, and the bytes do not carry it
 valid 85006121617e00814982016640656e746572 ids at both edges of the range, ! and ~: the first frame of a connection
 
+other 85016261316673656e736f7200814982016640656e746572 a list that starts with 1, which the earlier version used
+other 85026261316673656e736f7200814982016640656e746572 a list that starts with 2, which the earlier version used
+other 85046261316673656e736f7200814982016640656e746572 a list that starts with 4, a number that version 1 does not know
+other 84046261316673656e736f72a1617801 a list that starts with 4, whose items after the ids are not those of version 1: they are not read
+other 83096261316673656e736f72 a list of three items: 9 and the two ids
+
 drop ff bytes that are not CBOR: a break byte with no indefinite-length item open
 drop 7b2266726f6d223a226131222c22746f223a2273656e736f72222c2273796e63223a302c227175657565223a5b7b22696e646578223a312c2263616c6c223a2240656e746572227d5d7d the first frame of a connection as JSON text, where CBOR is expected
 drop a46466726f6d62613162746f6673656e736f726473796e630065717565756581a265696e646578016463616c6c6640656e746572 a map, not a list: the first frame of a connection with the keys of the JSON text
-drop 85016261316673656e736f7200814982016640656e746572 a list that starts with 1, which the earlier version used
-drop 85026261316673656e736f7200814982016640656e746572 a list that starts with 2, which the earlier version used
-drop 85046261316673656e736f7200814982016640656e746572 a list that starts with 4, a number that version 1 does not know
 drop 85004261316673656e736f7200814982016640656e746572 a from that is a byte string, not a text string
 drop 8500626131 a frame that ends before its to
 drop 8200626131 a list of two items: 0 and a from, with no to
@@ -55,3 +59,5 @@ drop 85006361310a6673656e736f7200814982016640656e746572 a from with a control ch
 drop 850063617f316673656e736f7200814982016640656e746572 a from that holds the byte 0x7F
 drop 85006261316773656e73c3b67200814982016640656e746572 a to with a letter outside ASCII: ö, two bytes of UTF-8
 drop 84036261310704 the ended frame with a to that is a number
+drop 8304606673656e736f72 a list that starts with 4, with an empty from: its ids cannot be read, so it is not a frame of another version
+drop 8204626131 a list that starts with 4 and ends before its to

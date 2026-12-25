@@ -164,7 +164,17 @@
         "name": "an error with a code that is not one of the five: no writer sends it, and a receiver reads it as failed (rule 14)",
         "frame": { "from": "sensor", "to": "a1", "error": { "code": "busy", "message": "later" } }
       },
-      { "name": "an error without a code", "frame": { "from": "sensor", "to": "a1", "error": { "message": "no" } } }
+      { "name": "an error without a code", "frame": { "from": "sensor", "to": "a1", "error": { "message": "no" } } },
+      { "name": "a connection frame with the key v: a frame of another version (rule 20)", "frame": { "v": 2, "from": "3a1aa6e2-3fe5-4021-952a-98d812f8c338", "to": "sensor", "sync": 0, "queue": [{ "index": 1, "call": "@enter" }] } },
+      { "name": "the ended frame with the key v", "frame": { "v": 2, "from": "sensor", "to": "3a1aa6e2-3fe5-4021-952a-98d812f8c338", "error": { "code": "gone" } } },
+      { "name": "a frame with the key v and the number 1: a frame of version 1 does not have that key", "frame": { "v": 1, "from": "3a1aa6e2-3fe5-4021-952a-98d812f8c338", "to": "sensor", "sync": 40961, "queue": [] } }
+    ],
+    "another": [
+      { "name": "a list that starts with 1, which the earlier version used", "bytes": "85016261316673656e736f7200814982016640656e746572" },
+      { "name": "a list that starts with 2, which the earlier version used", "bytes": "85026261316673656e736f7200814982016640656e746572" },
+      { "name": "a list that starts with 4, a number that version 1 does not know", "bytes": "85046261316673656e736f7200814982016640656e746572" },
+      { "name": "a list that starts with 4, whose items after the ids are not those of version 1: they are not read", "bytes": "84046261316673656e736f72a1617801" },
+      { "name": "a list of three items: 9 and the two ids", "bytes": "83096261316673656e736f72" }
     ],
     "dropped": [
       { "name": "bytes that are not CBOR: a break byte with no indefinite-length item open", "bytes": "ff" },
@@ -176,9 +186,6 @@
         "name": "a map, not a list: the first frame of a connection with the keys of the JSON text",
         "bytes": "a46466726f6d62613162746f6673656e736f726473796e630065717565756581a265696e646578016463616c6c6640656e746572"
       },
-      { "name": "a list that starts with 1, which the earlier version used", "bytes": "85016261316673656e736f7200814982016640656e746572" },
-      { "name": "a list that starts with 2, which the earlier version used", "bytes": "85026261316673656e736f7200814982016640656e746572" },
-      { "name": "a list that starts with 4, a number that version 1 does not know", "bytes": "85046261316673656e736f7200814982016640656e746572" },
       { "name": "a from that is a byte string, not a text string", "bytes": "85004261316673656e736f7200814982016640656e746572" },
       { "name": "a frame that ends before its to", "bytes": "8500626131" },
       { "name": "a list of two items: 0 and a from, with no to", "bytes": "8200626131" },
@@ -201,7 +208,9 @@
       { "name": "a from with a control character: a line feed at its end", "bytes": "85006361310a6673656e736f7200814982016640656e746572" },
       { "name": "a from that holds the byte 0x7F", "bytes": "850063617f316673656e736f7200814982016640656e746572" },
       { "name": "a to with a letter outside ASCII: ö, two bytes of UTF-8", "bytes": "85006261316773656e73c3b67200814982016640656e746572" },
-      { "name": "the ended frame with a to that is a number", "bytes": "84036261310704" }
+      { "name": "the ended frame with a to that is a number", "bytes": "84036261310704" },
+      { "name": "a list that starts with 4, with an empty from: its ids cannot be read, so it is not a frame of another version", "bytes": "8304606673656e736f72" },
+      { "name": "a list that starts with 4 and ends before its to", "bytes": "8204626131" }
     ]
   },
   "payloads": {

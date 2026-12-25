@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "A portals frame",
-  "description": "One frame of version 1. Every frame identifies both sides. A frame with a queue is a connection frame, and a frame with an error is the ended frame, which indicates that the connection is over. No frame has both. A key that is not listed here is ignored.",
+  "description": "One frame of version 1. Every frame identifies both sides. A frame with a queue is a connection frame, and a frame with an error is the ended frame, which indicates that the connection is over. No frame has both. A key that is not listed here is ignored, except v: an object with that key is a frame of another version, not a frame of version 1.",
   "oneOf": [{ "$ref": "#/$defs/connection" }, { "$ref": "#/$defs/ended" }],
   "$defs": {
     "connection": {
@@ -23,7 +23,8 @@
           "type": "array",
           "items": { "$ref": "#/$defs/entry" }
         },
-        "error": false
+        "error": false,
+        "v": false
       }
     },
     "ended": {
@@ -35,7 +36,8 @@
         "from": { "$ref": "#/$defs/id" },
         "to": { "$ref": "#/$defs/id" },
         "error": { "$ref": "#/$defs/error" },
-        "queue": false
+        "queue": false,
+        "v": false
       }
     },
     "entry": {

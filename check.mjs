@@ -107,14 +107,15 @@ const HEADER = [
   "#",
   "#   frames <version>",
   "#   valid <hex> <name>   a frame as a writer writes it: a reader accepts it, and writes it again as the same bytes",
+  "#   other <hex> <name>   a frame of another version: a reader reads its two ids and nothing else (rule 20)",
   "#   drop <hex> <name>    bytes that are not a frame, which a reader drops (rule 13)",
   "#",
   "# One space between the fields. The hex is lower case, two digits per byte. The name runs to the end of the line.",
   "# Lines end with a single line feed, the file is UTF-8, and no line is longer than 8191 bytes.",
 ];
 
-/** Returns the lines of examples.txt: the version of the frames, then each valid frame and each byte string that is
- * not a frame, as bytes. Throws on a case that cannot be written as one line of that form. */
+/** Returns the lines of examples.txt: the version of the frames, then each valid frame, each frame of another version
+ * and each byte string that is not a frame, as bytes. Throws on a case that cannot be written as one line of that form. */
 const linesOf = (examples) => {
   if (!Number.isInteger(examples.version) || examples.version < 1) throw new Error("examples.json must have a version of 1 or more");
   const line = (kind, { name, bytes }) => {
@@ -124,8 +125,9 @@ const linesOf = (examples) => {
     if (new TextEncoder().encode(one).length > 8191) throw new Error(`the line of "${name}" is longer than 8191 bytes`);
     return one;
   };
-  const { valid, dropped } = examples.frames;
-  return [...HEADER, `frames ${examples.version}`, "", ...valid.map((one) => line("valid", one)), "", ...dropped.map((one) => line("drop", one))];
+  const { valid, another, dropped } = examples.frames;
+  const groups = [valid.map((one) => line("valid", one)), another.map((one) => line("other", one)), dropped.map((one) => line("drop", one))];
+  return [...HEADER, `frames ${examples.version}`, ...groups.flatMap((lines) => ["", ...lines])];
 };
 
 let checked = 0;
@@ -166,7 +168,7 @@ if (file === undefined) {
       const text = `${linesOf(examples).join("\n")}\n`;
       if (write) writeFileSync(where, text);
       if (existsSync(where) && readFileSync(where, "utf8") === text)
-        console.log(`  ok    examples.txt: version ${examples.version}, ${examples.frames.valid.length} valid frames and ${examples.frames.dropped.length} byte strings that are dropped`);
+        console.log(`  ok    examples.txt: version ${examples.version}, ${examples.frames.valid.length} valid frames, ${examples.frames.another.length} frames of another version and ${examples.frames.dropped.length} byte strings that are dropped`);
       else fail("examples.txt is out of sync with examples.json: run `node check.mjs --write` to regenerate it");
     } catch (error) {
       fail(`examples.txt: ${error.message}`);

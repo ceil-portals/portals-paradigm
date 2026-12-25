@@ -62,6 +62,7 @@ A frame with `queue` is a connection frame. It carries the sender's state: how f
 | `error` | `code` and `message`: how a call ended without a value, or why the connection is over |
 | `code` | One of the five codes in [The error codes](#the-error-codes) |
 | `message` | A human-readable message. No receiver acts on it. It may be omitted |
+| `v` | Not a key of version 1. A frame of a later version states the number of its version here, so an object with this key is a frame of another version (rule 20) |
 
 ## What each side keeps
 
@@ -174,7 +175,7 @@ A random start does not stop someone who has the id and can read the host's fram
 
 ### Handling unreadable input
 
-13. A frame of one of the two kinds is an object whose `from` and `to` are ids, with either `queue` or `error`, but not both. Anything else must be dropped.
+13. A frame of one of the two kinds is an object whose `from` and `to` are ids, with either `queue` or `error`, but not both, and without `v`. Anything else must be dropped, unless it is a frame of another version (rule 20).
 14. A receiver tolerates three things. A key that it does not know must be ignored. A code that it does not know must be read as `failed`. A call to a reserved action name that it does not know must be replied to with `unknown`.
 15. Anything else that a receiver cannot read, in a connection frame of a connection that it knows, ends the connection: the receiver must send the ended frame with the code `failed`. An entry must be read in full when it is the next one to accept. A duplicate or an early entry must be skipped by its index alone. An entry whose index cannot be read cannot be skipped: it ends the connection when the receiver comes to it. The entries before the one that cannot be read stay accepted, and the receiver must accept nothing after it. This rule relies on a guarantee of every ether, listed in [What an ether provides](#what-an-ether-provides).
 
@@ -187,6 +188,10 @@ A random start does not stop someone who has the id and can read the host's fram
 ### Sender identity
 
 19. When the ether reports who sent a frame, each side must remember one sender for a connection: a host remembers who began it, and a visitor remembers who sent the frame whose reply to `@enter` it accepted. A side must drop every later frame of that connection that comes from anyone else, including the ended frame, and must not respond to such frames.
+
+### Frames of another version
+
+20. A frame of another version is a frame whose two ids can be read, and that does not have the form of version 1. As text, it is an object with the key `v` whose `from` and `to` are ids. As bytes, it is a list whose first item is an unsigned integer other than 0 and 3, and whose second and third items are ids. A receiver must not read anything else in such a frame. If the receiver knows a connection between the two ids, it must end that connection with the code `failed`, as in rule 15. Otherwise, it must respond with the ended frame and the code `failed` if the frame is addressed to a name that it exposes, and it must not respond in any other case. So a visitor that enters a host of another version is rejected with `failed`, and two sides of different versions stop responding to each other: the response is the ended frame of version 1, and no side of any version responds to that frame ([What never changes](#what-never-changes)).
 
 ### What an ether provides
 
@@ -202,11 +207,12 @@ This list adds nothing to the rules: it gives the order in which they apply. A r
 
 1. **The data is not a frame** (13): the receiver drops it.
 2. **The receiver remembers a sender for the frame's connection, and the ether reports another one** (19): the receiver drops it.
-3. **The frame is the ended frame** (10): if the receiver knows the connection, the connection is over. The receiver never responds.
-4. **The receiver does not know the connection:**
+3. **The frame is of another version** (20): if the receiver knows the connection, it ends the connection with `failed`. If it does not, it responds with the ended frame and `failed` if the frame is addressed to a name that it exposes. Otherwise, it does not respond.
+4. **The frame is the ended frame** (10): if the receiver knows the connection, the connection is over. The receiver never responds.
+5. **The receiver does not know the connection:**
    - The frame has `sync` 0, its first entry is the call `@enter` with the index 1, and it is addressed to a name that the receiver exposes (3): the receiver admits the visitor and begins the connection, or rejects the visitor with the ended frame and `denied`. If it cannot hold the visitor, it responds with the ended frame and `failed`.
    - Any other frame (11): the receiver responds with the ended frame and `gone` if the frame is addressed to a name that it exposes or arrived on a dedicated link. Otherwise, it does not respond.
-5. **The receiver knows the connection:**
+6. **The receiver knows the connection:**
    - The frame's `sync` or `queue` cannot be read (15): the receiver ends the connection with `failed`.
    - The receiver is the host, and the `sync` is 0 (5): it accepts nothing, and responds with its state.
    - The `sync` is not the index of one of the receiver's own entries (5): the receiver ends the connection with `gone`.
@@ -246,7 +252,7 @@ Whether a call is allowed is checked first: a call that the host does not allow 
 | --- | --- | --- |
 | `denied` | It is the host, and it does not allow this caller to call this action | It is the host, and it rejects the visitor (rule 3) |
 | `unknown` | It has no action with that name | Never, apart from the case of rule 4 |
-| `failed` | The action ended with an error and gave no code, the result of the call cannot be carried in a frame, or the call is an `@enter` that does not begin a connection | It could not read something (rule 15), or it is a host that cannot hold the visitor (rule 3) |
+| `failed` | The action ended with an error and gave no code, the result of the call cannot be carried in a frame, or the call is an `@enter` that does not begin a connection | It could not read something (rule 15), it received a frame of another version (rule 20), or it is a host that cannot hold the visitor (rule 3) |
 | `gone` | Never. Only an action ends its call with it | It leaves (rule 10), has stopped exposing the name (rule 10), has run out of numbers (rule 12), or does not know the connection (rules 5 and 11), which includes a frame for a name that it does not expose |
 | `timeout` | Never. Only an action ends its call with it | Never, apart from the case of rule 4 |
 
@@ -260,7 +266,7 @@ A caller whose connection ends gets `gone` for every call that was still pending
 
 How a frame is packed is up to the packager, and a program may use any packager. Two ways of packing come with the paradigm, as text and as bytes, so that packagers from different authors can work together. Both ends of a link must use the same one.
 
-**As text**, a frame is the UTF-8 bytes of the JSON that `frame.schema.json` describes. A payload is any JSON value.
+**As text**, a frame is the UTF-8 bytes of the JSON that `frame.schema.json` describes. A payload is any JSON value. An object with the key `v`, whose `from` and `to` are ids, is a frame of another version (rule 20).
 
 **As bytes**, a frame is CBOR, in lists with a fixed order:
 
@@ -283,7 +289,7 @@ In this section, a writer is the code that packs a frame, and a reader is the co
 - A payload is any CBOR value, wrapped in a byte string. Each entry is wrapped in a byte string too. So every part states its length in bytes: a reader can skip one in a single step, and never reads inside a payload.
 - A code above 5 is read as `failed`, and so is a code of 0, or a missing code, in the ended frame.
 - Items after the ones listed here are ignored, in a frame and in an entry.
-- Bytes that are not a list starting with 0 or 3, with a `from` and a `to` that are ids, are not a frame, and are dropped (rule 13). So are `[1, ...]` and `[2, ...]`, which the earlier version used.
+- A list that starts with another unsigned integer, with a `from` and a `to` that are ids, is a frame of another version (rule 20). The earlier version used 1 and 2. Any other bytes that are not a list starting with 0 or 3, with a `from` and a `to` that are ids, are not a frame, and are dropped (rule 13).
 
 The frame that carries the reply to `read`, from step 3 of [An exchange, step by step](#an-exchange-step-by-step), as text, with the visitor's id in full:
 
@@ -351,7 +357,7 @@ If an action does not end immediately, the response to its call only acknowledge
 | --- | --- |
 | `frame.schema.json` | The frame as JSON Schema (draft 2020-12) |
 | `describe.schema.json` | What the reserved action `@describe` returns |
-| `examples.json` | The test cases: frames and `@describe` results, valid and invalid, each with a name. A valid frame also has its bytes, and `dropped` lists byte strings that are not frames |
+| `examples.json` | The test cases: frames and `@describe` results, valid and invalid, each with a name. A valid frame also has its bytes, `another` lists frames of another version as bytes, and `dropped` lists byte strings that are not frames |
 | `examples.txt` | The frames of `examples.json` as bytes, one per line, for a library that does not read JSON. `check.mjs` generates it |
 | `check.mjs` | Checks the examples, or your own frames, against the schema, and keeps `examples.txt` in sync with `examples.json` |
 | `skills/` | Skills, each of which walks an agent, or a person, through one task. There is one: `portals-http/SKILL.md`, which explains how to open a portal over HTTP, step by step with curl |
@@ -371,15 +377,17 @@ node check.mjs frames.jsonl    # your own frames, one per line
 
 It prints each check and ends with PASS or FAIL. It has no dependencies. The schemas are plain JSON Schema, so any validator can read them. It checks the shape of a frame, not whether a library follows the rules. The schema describes a valid frame and is not a filter for arriving frames: what a receiver does with data that is not a valid frame is in rules 13 to 15.
 
-A library is expected to pass the test cases in its own tests: it accepts each valid frame, and accepts nothing from an invalid one. A library with a packager for the paradigm's bytes also writes each valid frame as exactly its bytes, reads those bytes back to the same frame, and drops each byte string in `dropped`. Most of those are the first frame of a connection, `[0, "a1", "sensor", 0, [<[1, "@enter"]>]]`, with one thing changed. A library that does not read JSON finds the bytes in `examples.txt`, whose header describes its format.
+A library is expected to pass the test cases in its own tests: it accepts each valid frame, and accepts nothing from an invalid one. A library with a packager for the paradigm's bytes also writes each valid frame as exactly its bytes, reads those bytes back to the same frame, reads each byte string in `another` as a frame of another version with its two ids, and drops each byte string in `dropped`. Most of those are the first frame of a connection, `[0, "a1", "sensor", 0, [<[1, "@enter"]>]]`, with one thing changed. A library that does not read JSON finds the bytes in `examples.txt`, whose header describes its format.
 
 ## What never changes
 
-Three things hold for this version of the frames and for every later version:
+Five things hold for this version of the frames and for every later version:
 
+- Every frame of every version carries the ids of the sender and of the receiver at its top level: as text in the keys `from` and `to`, and as bytes in its second and third items.
 - As bytes, every frame of every version is a list whose first item is an unsigned integer that identifies the kind of frame. The numbers 0 and 3 are reserved for version 1, and 1 and 2 for the earlier version. A later version must use new numbers.
-- As text, a key identifies the kind of frame. The keys `queue` and `error` identify the frames of version 1, as they did in the earlier version. A later version identifies its frames with keys that version 1 does not know, so a version 1 receiver drops them (rule 13), just as it drops a list that starts with a number that it does not know.
-- The numbers and the keys of version 1 never change their meaning. A receiver drops what it does not know (rule 13).
+- As text, every frame of a later version has the key `v`, with the number of its version. A frame of version 1 does not have that key, and neither does a frame of the earlier version.
+- The numbers and the keys of version 1 never change their meaning. A receiver handles a frame of another version as rule 20 states, and drops anything else that it does not know (rule 13).
+- A side of every later version reads the ended frame of version 1, as text and as bytes, and must not respond to it. So an exchange between two sides of different versions always stops: a side of version 1 responds to a frame of another version only with the ended frame (rule 20), and no side responds to that frame.
 
 ## Out of scope
 
