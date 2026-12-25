@@ -6,13 +6,13 @@ Portals lets one compute environment reach another: a browser page, a server, a 
 
 The paradigm consists of the shape of a frame once it is unpacked, and the rules that go with it. How a frame is packed is up to a packager, and how it is carried is up to an ether. A program may use any packager and any ether, one that ceil.dev provides or a custom one, and two programs can communicate when they use the same ones. The two ways to pack a frame and the way to carry frames over HTTP that are described here exist so that packagers and ethers from different authors can work together.
 
-This repository is for two kinds of reader: someone who writes a portals library in any language, so that it can communicate with the other libraries, and someone who talks to a portal directly, for example over HTTP with nothing but an HTTP client. For the second kind of reader, the skill in `skills/portals-http/SKILL.md` gives the steps, with curl.
+This repository is for two kinds of reader: someone who writes a portals library in any language, so that it can communicate with the other libraries, and someone who opens a portal directly, for example over HTTP with nothing but an HTTP client. For the second kind of reader, the skill in `skills/portals-http/SKILL.md` gives the steps, with curl.
 
 This is CEIL Portals, version 1.
 
 The paradigm itself is described from [The two frames](#the-two-frames) to [The error codes](#the-error-codes). [The frame as text and as bytes](#the-frame-as-text-and-as-bytes) and [Over HTTP](#over-http) describe what comes with it, and the sections after them are about this repository.
 
-A reader who only talks to a portal over HTTP can start with [What each side keeps](#what-each-side-keeps), [An exchange, step by step](#an-exchange-step-by-step) and [Over HTTP](#over-http). The skill names the rules that it relies on.
+A reader who only opens a portal over HTTP can start with [What each side keeps](#what-each-side-keeps), [An exchange, step by step](#an-exchange-step-by-step) and [Over HTTP](#over-http). The skill names the rules that it relies on.
 
 ## Terminology
 
@@ -21,8 +21,9 @@ A reader who only talks to a portal over HTTP can start with [What each side kee
 - **The host** is the other side of the connection, the side that exposes the name. It can call the visitor back.
 - **A name** is what a host is exposed under. It is the host's id in the frames. Each action has **an action name**, which the key `call` carries.
 - **A connection** joins one visitor and one host, from entering to leaving.
+- **A portal** is a connection: a visitor opens a portal to a host when it enters a name. The rules use the term connection.
 - **A side** is the visitor or the host of a connection.
-- **A portal** is a program that sends and receives frames. It exposes actions under names, enters names that others expose, or both. When it sends or receives a frame, the rules call it the sender or the receiver.
+- **A portals core** is what a program creates to send and receive frames. It exposes actions under names, enters names that others expose, or both. When it sends or receives a frame, the rules call it the sender or the receiver.
 - **A medium** is what frames travel over, such as a socket, HTTP, a serial line or a radio.
 - **An ether** is the code that carries frames over one medium. One link of an ether can carry many connections.
 - **A link** is one channel of an ether, such as one socket or one serial line. A frame arrives on a link and is sent on a link.
@@ -32,7 +33,7 @@ A reader who only talks to a portal over HTTP can start with [What each side kee
 - **A reply** is an entry that carries the result of a call. A side **responds** when it sends a frame because a frame arrived. **A response** is always an HTTP response.
 - A side **accepts** an entry when it treats the entry as the next of the other side's entries and acts on it. Rule 8 defines which entry that is.
 - An entry is **acknowledged** when a frame from the other side carries a `sync` greater than or equal to its index (rule 18).
-- **An env** is the standard type of what a compute environment exposes under a name. It has a schema, and it is accessed with get, set and call. It reports `type: "env"` in its reply to `@describe`. An env may also have the action `observe`, which notifies a visitor when a value changes; an env without it replies to that call with `unknown`. The env is defined by the env libraries, not by the frames.
+- **A space** is the standard type of what a compute environment exposes under a name: organised data and functions. It has a schema, and it is accessed with get, set and call. It reports `type: "space"` in its reply to `@describe`. A space may also have the action `observe`, which notifies a visitor when a value changes; a space without it replies to that call with `unknown`. The space is defined by the space libraries, not by the frames.
 
 ## The two frames
 
@@ -70,7 +71,7 @@ Each side numbers the entries that it creates in a connection. For each connecti
 - its `sync`: the index of the last entry of the other side that it has accepted;
 - its queue: its own entries that the other side has not acknowledged yet.
 
-A host also keeps the first index that it used (rule 5) and, when the ether reports it, who began the connection (rule 19).
+A host also keeps the first index that it used (rule 5). When the ether reports who sent a frame, each side also keeps one sender for the connection (rule 19).
 
 A connection frame carries the sender's `sync` and its queue, or the oldest part of its queue (rule 7). It is a copy of the sender's state, so it can be sent again at any time. A receiver removes from its own queue the entries up to the frame's `sync`, accepts the frame's entries that are next in order, and skips the others (rule 8). A sender resends its entries until they are acknowledged (rule 18). So within a connection, a frame that is lost, duplicated or delayed does no harm.
 
@@ -105,11 +106,10 @@ A host exposes `sensor`, which has one action, `read`. A visitor, whose id is sh
    ← { from: "sensor", to: "3a1a…", sync: 3, queue: [ { index: 40963, reply: 3, payload: { celsius: 21 } } ] }
    ```
 
-4. **The visitor acknowledges the reply.** A reply is an entry like a call: the host resends it until a frame from the visitor carries a `sync` of 40963 or more (rule 18). With nothing else to send, the visitor sends its `sync` and an empty queue. The host responds with its state here, although no rule requires it.
+4. **The visitor acknowledges the reply.** A reply is an entry like a call: the host resends it until a frame from the visitor carries a `sync` of 40963 or more (rule 18). With nothing else to send, the visitor sends its `sync` and an empty queue. No frame comes back, because this one carries no entries.
 
    ```
    → { from: "3a1a…", to: "sensor", sync: 40963, queue: [] }
-   ← { from: "sensor", to: "3a1a…", sync: 3, queue: [] }
    ```
 
 5. **The visitor leaves** (rule 10). No frame comes back.
@@ -124,7 +124,7 @@ If the host's first frame is lost, the visitor sends its first frame again and g
 
 In the rules, "must" and "must not" mark what a side is required to do, and "may" marks what is optional. A sentence without them defines a term or explains a consequence.
 
-Rules 2 and 4 apply to a visitor, rules 3, 5 and 19 to a host, and the others to both sides.
+Rules 2 and 4 apply to a visitor, rule 3 to a host, and the others to both sides.
 
 ### Ids
 
@@ -143,9 +143,11 @@ Rules 2 and 4 apply to a visitor, rules 3, 5 and 19 to a host, and the others to
 | The index of one of the host's own entries in this connection: not below the first index it used, and not above the last | The host treats the frame as from this connection | Accept its entries (rule 8) |
 | Any other number | The host treats the frame as not from this connection | Respond with the ended frame and the code `gone`, and forget the connection |
 
+A visitor must test the `sync` of each frame from the host as well. A `sync` below 1, or above the index of the visitor's last entry, means that the frame is not from this connection: the visitor must respond with the ended frame and the code `gone`, and forget the connection. Until `@enter` is replied to, the visitor has sent no other entry (rule 2), so only a `sync` of 1 is valid.
+
 A host admits a visitor when it replies to `@enter` (rule 3). For the host, the connection has opened later, when a frame from the visitor first has a `sync` of the second kind. For a visitor, the connection has opened when it accepts the reply to `@enter`, unless that reply carries an error (rule 4).
 
-Before the connection has opened, the host may forget it at any time, for example when it needs to free up space. When it does so is up to each library. One case shows why it matters: a late copy of a first frame begins a connection that never opens. If the host's reply arrives on a dedicated link, the portal that receives it responds with the ended frame and `gone` (rule 11), and the host forgets the connection. On a shared link, only the host forgetting the connection clears it. A visitor that comes back to a forgotten connection receives `gone`. To continue, it must enter again.
+Before the connection has opened, the host may forget it at any time, for example when it needs to free up space. When it does so is up to each library. One case shows why it matters: a late copy of a first frame begins a connection that never opens. If the host's reply arrives on a dedicated link, the program that receives it responds with the ended frame and `gone` (rule 11), and the host forgets the connection. On a shared link, only the host forgetting the connection clears it. A visitor that comes back to a forgotten connection receives `gone`. To continue, it must enter again.
 
 A host that follows rule 3 never puts an error into the reply to `@enter`; it responds with the ended frame instead. Rule 4 defines what a visitor does if it receives one anyway.
 
@@ -155,7 +157,7 @@ The visitor makes the id. Without rule 3, the host would contribute nothing of i
 
 With a random start, a `sync` from the forgotten connection does not match the new one, and the host responds with `gone` (rule 5). With 16 random bits, a late frame still matches about once in 65,000 such accidents. A host that needs better odds picks more bits.
 
-A random start does not stop someone who has the id and can read the host's frames. Identifying the sender is still the medium's job. Rule 19 defines what a host does when the medium identifies the sender.
+A random start does not stop someone who has the id and can read the host's frames. Identifying the sender is still the medium's job. Rule 19 defines what a side does when the medium identifies the sender.
 
 ### Entries
 
@@ -180,11 +182,11 @@ A random start does not stop someone who has the id and can read the host's fram
 
 16. A side must assign each entry its index when the entry is created: a call when it is made, a reply when its action has ended. So a reply to an action that ended later never has a smaller index than a reply to one that ended earlier. Replies need not follow the order of their calls.
 17. Every call that is accepted must be replied to once, by one entry whose `reply` is the call's index, immediately or later. A reply that refers to no pending call must be ignored. What the reply carries is in [When a call is accepted](#when-a-call-is-accepted).
-18. An entry is acknowledged when a frame from the other side carries a `sync` greater than or equal to its index. A side that receives a frame with entries must send its `sync`, whether it accepted any of them or not: a duplicate means that its last `sync` did not arrive. A side must resend its unacknowledged entries until they are acknowledged.
+18. An entry is acknowledged when a frame from the other side carries a `sync` greater than or equal to its index. A side that receives a frame with entries must send its `sync`, whether it accepted any of them or not: a duplicate means that its last `sync` did not arrive. If it accepted none of them and has unacknowledged entries, it may send its `sync` with the frame that resends those. A side must resend its unacknowledged entries until they are acknowledged.
 
 ### Sender identity
 
-19. When the ether reports who sent a frame, the host must remember who began a connection. It must drop every later frame of that connection that comes from anyone else, including the ended frame, and must not respond to such frames.
+19. When the ether reports who sent a frame, each side must remember one sender for a connection: a host remembers who began it, and a visitor remembers who sent the frame whose reply to `@enter` it accepted. A side must drop every later frame of that connection that comes from anyone else, including the ended frame, and must not respond to such frames.
 
 ### What an ether provides
 
@@ -199,7 +201,7 @@ The rules rely on the ether for three things:
 This list adds nothing to the rules: it gives the order in which they apply. A receiver goes through these checks in order, and the first one that applies decides. The numbers are the rules.
 
 1. **The data is not a frame** (13): the receiver drops it.
-2. **The receiver is the host of the frame's connection, and the ether reports a sender other than the one that began it** (19): the receiver drops it.
+2. **The receiver remembers a sender for the frame's connection, and the ether reports another one** (19): the receiver drops it.
 3. **The frame is the ended frame** (10): if the receiver knows the connection, the connection is over. The receiver never responds.
 4. **The receiver does not know the connection:**
    - The frame has `sync` 0, its first entry is the call `@enter` with the index 1, and it is addressed to a name that the receiver exposes (3): the receiver admits the visitor and begins the connection, or rejects the visitor with the ended frame and `denied`. If it cannot hold the visitor, it responds with the ended frame and `failed`.
@@ -207,11 +209,11 @@ This list adds nothing to the rules: it gives the order in which they apply. A r
 5. **The receiver knows the connection:**
    - The frame's `sync` or `queue` cannot be read (15): the receiver ends the connection with `failed`.
    - The receiver is the host, and the `sync` is 0 (5): it accepts nothing, and responds with its state.
-   - The receiver is the host, and the `sync` is not the index of one of its own entries (5): it ends the connection with `gone`.
+   - The `sync` is not the index of one of the receiver's own entries (5): the receiver ends the connection with `gone`.
    - Otherwise, the receiver does three things:
      1. It removes from its queue its own entries up to the `sync` (18). A visitor that is not admitted yet keeps `@enter` (2).
-     2. It goes through the frame's entries in order. It ends the connection with `failed` at an entry whose index it cannot read (15), and skips an entry that is not the next one (8). It reads the next one in full: if it cannot read it, it ends the connection with `failed` (15); otherwise it accepts it, or leaves it for later (8), and then it may leave the rest of the frame as well. A visitor that is not admitted yet accepts only the reply to `@enter`, whatever its index (4). When it accepts that reply, it removes `@enter` from its queue.
-     3. If the frame carried entries, it sends its `sync` (18).
+     2. It goes through the frame's entries in order. It ends the connection with `failed` at an entry whose index it cannot read (15), and skips an entry that is not the next one (8). It reads the next one in full: if it cannot read it, it ends the connection with `failed` (15); otherwise it accepts it, or leaves it for later (8), and then it may leave the rest of the frame as well. A visitor that is not admitted yet accepts only the reply to `@enter`, whatever its index (4). When it accepts that reply, it removes `@enter` from its queue, and remembers the sender of the frame if the ether reports one (19).
+     3. If the frame carried entries, it sends its `sync`. If it accepted none of them and has unacknowledged entries, it may do so with the frame that resends those (18).
 
 ## When a call is accepted
 
@@ -219,7 +221,7 @@ This list adds nothing to the rules, [The reserved names](#the-reserved-names) a
 
 1. **The side is the host, and it does not allow this caller to call this action name:** the error `denied`.
 2. **The action name is `@enter`:** the error `failed`.
-3. **The action name is `@describe`:** a host replies with its description. A visitor replies with the error `unknown`.
+3. **The action name is `@describe`:** the side replies with its description.
 4. **The side has no action with this name**, which includes every other action name that starts with `@` (rule 14): the error `unknown`.
 5. **Otherwise, the action runs.** The reply carries its value, or nothing if there is none. If the action ends with an error, the reply carries it: with the code that the action gives, which may be any of the five, or with `failed` if it gives none. A result that cannot be carried in a frame becomes `failed` as well.
 
@@ -232,7 +234,7 @@ Action names that start with `@` are reserved. A side must not give an action su
 | Name | Usage | Returns |
 | --- | --- | --- |
 | `@enter` | The visitor's first entry. Anywhere else, it is replied to with `failed` | Nothing |
-| `@describe` | An entry to the host, like any call. A visitor replies to it with `unknown` | The host's description of what it exposes under the name: `{ id, description, type, actions }`. See `describe.schema.json` |
+| `@describe` | An entry to either side, like any call | The side's description of what it provides: `{ id, description, type, actions }`. A host describes what it exposes under the name. A visitor describes the actions that it provides for the host to call, and its description has no `id`. See `describe.schema.json` |
 
 Neither name takes a payload, and a payload that is present is not read. A first frame that carries more entries after `@enter` still counts as the first frame of a connection, and the entries after `@enter` are not read, but a visitor must not send such entries (rule 2).
 
@@ -311,18 +313,20 @@ The same frame as bytes, 46 of them, in hex. They represent `[0, "sensor", "3a1a
 
 ## Over HTTP
 
-How frames are carried is up to the ether, and a program may use any ether. This section defines the way to carry frames over HTTP that comes with the paradigm, so that a client with nothing but HTTP can reach a portal.
+How frames are carried is up to the ether, and a program may use any ether. This section is not part of the paradigm: it describes one way to carry frames over HTTP, as an example that any program may follow. An ether that follows it works with every other ether that does, and a client with nothing but HTTP can open a portal.
 
-A portal reached over HTTP has one address. A request carries one frame to it, and the response carries at most one frame back. The client is always the visitor and the portal the host: the portal calls the client back in its responses, but it cannot begin a connection. To the portal, each request is a dedicated link. So the portal always responds with the ended frame and `gone` to a connection frame for a connection that it does not know, and that is not the first frame of a connection (rule 11).
+A server that exposes names over HTTP has one address. A request carries one frame to it, and the response carries at most one frame back. The client is always the visitor and the server the host: the server calls the client back in its responses, but it cannot begin a connection. To the server, each request is a dedicated link. So the server always responds with the ended frame and `gone` to a connection frame for a connection that it does not know, and that is not the first frame of a connection (rule 11).
 
-- **The request**: the client sends a `POST` to that address. The body is one frame as JSON text, with `Content-Type: application/json`, and with `Authorization: Bearer <token>` if the portal requires a token.
-- **`200`**: the body is one frame, or empty if the portal has nothing to send at the moment. The portal may hold a request open for a while before it sends a response with an empty body (long polling). A client treats any other `2xx` status the same way. A request that carried the ended frame gets an immediate response with an empty body. A request body that is not a frame is dropped (rule 13), so its response is empty as well.
-- **`401`, `403` or `404`**: the portal rejects this client. Any further request gets the same response, so the client must stop sending requests.
-- **Any status that is not `2xx`, `401`, `403` or `404`, or no response**: the request failed. The client resends the same frame after a delay.
+- **The request**: the client sends a `POST` to that address. The body is one frame, packed, and `Content-Type` names how it is packed: `application/json` for a frame as text and `application/cbor` for a frame as bytes (see [The frame as text and as bytes](#the-frame-as-text-and-as-bytes)), or the media type of a custom packager. The request has `Authorization: Bearer <token>` if the server requires a token.
+- **`200`**: the body is one frame, packed as the frame of the request was, or empty if the server has nothing to send at the moment. The server may hold a request open for a while before it sends a response with an empty body (long polling). A client treats any other `2xx` status the same way. A request that carried the ended frame gets an immediate response with an empty body. A request body that is not a frame is dropped (rule 13), so its response is empty as well.
+- **`401`, `403`, `404` or `415`**: the server rejects this client. `415` means that the server does not read frames packed as the request's `Content-Type` names, and the `Accept` header of its response names the media type that it reads. Any further request gets the same response, so the client must stop sending requests.
+- **Any status that is not `2xx`, `401`, `403`, `404` or `415`, or no response**: the request failed. The client resends the same frame after a delay.
 
-A client that only makes requests cannot be reached: a frame reaches it only as the body of a response. So, to receive more, it polls again with its newest frame. That is safe: the portal skips the entries that it has already accepted, by their index (rule 8), and resends its unacknowledged entries (rule 18). A client that wants to receive the portal's frames as soon as the portal has something to send keeps one such request open for each connection. It sends the ended frame once, and resends it only while that request fails. When a response carries the ended frame, the client stops polling for that connection (rule 10).
+A client that only makes requests cannot be reached: a frame reaches it only as the body of a response. So, to receive more, it polls again with its newest frame. That is safe: the server skips the entries that it has already accepted, by their index (rule 8), and resends its unacknowledged entries (rule 18). A client that wants to receive the server's frames as soon as the server has something to send keeps one such request open for each connection. It sends the ended frame once, and resends it only while that request fails. When a response carries the ended frame, the client stops polling for that connection (rule 10).
 
-Over HTTP, the exchange in [An exchange, step by step](#an-exchange-step-by-step) looks like this, with the visitor's id `3a1aa6e23fe54021` in full. The response of step 4 may also be an empty body, and the response of step 5 is empty. Each request body (`→`) is followed by the body of its response (`←`):
+A server can send a frame only in a response, and a response can be lost. So while the server has unacknowledged entries for a connection, the response to each frame of that connection carries them.
+
+Over HTTP, with each frame as text, the exchange in [An exchange, step by step](#an-exchange-step-by-step) looks like this, with the visitor's id `3a1aa6e23fe54021` in full. The responses of steps 4 and 5 are empty, and a server may hold such a request for a while before it responds (long polling). Each request body (`→`) is followed by the body of its response (`←`):
 
 ```
 1 → {"from":"3a1aa6e23fe54021","to":"sensor","sync":0,"queue":[{"index":1,"call":"@enter"}]}
@@ -332,12 +336,12 @@ Over HTTP, the exchange in [An exchange, step by step](#an-exchange-step-by-step
 3 → {"from":"3a1aa6e23fe54021","to":"sensor","sync":40962,"queue":[{"index":3,"call":"read"}]}
   ← {"from":"sensor","to":"3a1aa6e23fe54021","sync":3,"queue":[{"index":40963,"reply":3,"payload":{"celsius":21}}]}
 4 → {"from":"3a1aa6e23fe54021","to":"sensor","sync":40963,"queue":[]}
-  ← {"from":"sensor","to":"3a1aa6e23fe54021","sync":3,"queue":[]}
+  ← (empty)
 5 → {"from":"3a1aa6e23fe54021","to":"sensor","error":{"code":"gone","message":"left"}}
   ← (empty)
 ```
 
-If the response of step 1 is lost, the same request, resent, gets the same response (rule 5). If the frame of step 4 is resent, it gets an empty body, because the host has nothing new to send.
+If the response of step 1, 2 or 3 is lost, the same request, resent, gets the same response, because the host's entry is not acknowledged yet. If the frame of step 4 is resent, its response is empty again, because the host still has nothing to send.
 
 If an action does not end immediately, the response to its call only acknowledges the call: `{"from":"sensor","to":"3a1aa6e23fe54021","sync":3,"queue":[]}`. The reply comes in a later response.
 
@@ -350,7 +354,7 @@ If an action does not end immediately, the response to its call only acknowledge
 | `examples.json` | The test cases: frames and `@describe` results, valid and invalid, each with a name. A valid frame also has its bytes, and `dropped` lists byte strings that are not frames |
 | `examples.txt` | The frames of `examples.json` as bytes, one per line, for a library that does not read JSON. `check.mjs` generates it |
 | `check.mjs` | Checks the examples, or your own frames, against the schema, and keeps `examples.txt` in sync with `examples.json` |
-| `skills/` | Skills, each of which walks an agent, or a person, through one task. There is one: `portals-http/SKILL.md`, which explains how to talk to a portal over HTTP, step by step with curl |
+| `skills/` | Skills, each of which walks an agent, or a person, through one task. There is one: `portals-http/SKILL.md`, which explains how to open a portal over HTTP, step by step with curl |
 | `v0/` | The earlier version of the frames |
 | `LICENSE` | The MIT licence of the schemas, the test cases and the programs |
 | `TRADEMARK.md` | When a program may state that it complies with CEIL Portals |
@@ -381,13 +385,13 @@ Three things hold for this version of the frames and for every later version:
 
 - **How another ether carries a frame**: over a socket, a serial line or a radio, and how one frame is separated from the next. Each ether decides that, and provides what [What an ether provides](#what-an-ether-provides) lists.
 - **How a payload packed one way is converted into another**, which a relay between two links with different packagers needs.
-- **What an action takes and returns.** The host describes that itself, in its reply to `@describe`, in whatever form it chooses.
-- **Tokens.** Which token a portal accepts over HTTP, and how a client gets one, is up to the portal.
-- **Finding a name**: how a visitor learns the name to enter, and, over HTTP, the address of its portal.
-- **Types of what is exposed**, such as the env (see [Terminology](#terminology)), are agreements above the frames, not frames. The host states the type in its reply to `@describe`.
+- **What an action takes and returns.** Each side describes that itself, in its reply to `@describe`, in whatever form it chooses.
+- **Tokens.** Which token a server accepts over HTTP, and how a client gets one, is up to the server.
+- **Finding a name**: how a visitor learns the name to enter, and, over HTTP, the address of the server that exposes it.
+- **Types of what is exposed**, such as the space (see [Terminology](#terminology)), are agreements above the frames, not frames. The host states the type in its reply to `@describe`.
 - **Entering again after `gone`.** A library does not do it automatically. The application that uses the library decides.
-- **Sizes and times**: how large a frame may be, how often a side resends its entries (rule 18), how long a portal holds a request over HTTP, and how long a client waits before it polls again. Each library, or each portal, sets them.
-- **When a quiet connection is forgotten, and how many connections a portal holds.** Each library sets that. [Beginning a connection](#beginning-a-connection) describes a case that only forgetting clears.
+- **Sizes and times**: how large a frame may be, how often a side resends its entries (rule 18), how long a server holds a request over HTTP, and how long a client waits before it polls again. Each library, or each program, sets them. A side that resends at an interval shorter than the round-trip time resends entries whose acknowledgement is still in transit.
+- **When a quiet connection is forgotten, and how many connections a portals core holds.** Each library sets that. [Beginning a connection](#beginning-a-connection) describes a case that only forgetting clears.
 
 ## Licence
 

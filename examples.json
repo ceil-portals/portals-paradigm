@@ -221,8 +221,12 @@
       },
       { "name": "a name with no actions", "payload": { "id": "hub", "actions": {} } },
       {
-        "name": "a name with a type, here an env: the description states the type, and lists only the actions that the type does not define, here none",
-        "payload": { "id": "thermostat", "description": "a thermostat", "type": "env", "actions": {} }
+        "name": "a name with a type, here a space: the description states the type, and lists only the actions that the type does not define, here none",
+        "payload": { "id": "thermostat", "description": "a thermostat", "type": "space", "actions": {} }
+      },
+      {
+        "name": "a visitor's description, which has no id",
+        "payload": { "description": "a phone", "actions": { "notify": {} } }
       }
     ],
     "invalid": [

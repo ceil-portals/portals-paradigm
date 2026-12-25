@@ -15,7 +15,7 @@ A program, a library or a device may state that it complies with CEIL Portals, w
 
 How a frame is packed and how it is carried are not part of the claim. The paradigm covers the shape of a frame once it is unpacked, and a program may use any packager and any ether, one that ceil.dev provides or a custom one. The two ways of packing that the paradigm provides, as text and as bytes, the bytes in its test cases, and its way to carry frames over HTTP exist so that packagers and ethers from different authors can work together.
 
-Sizes and times, and types of what is exposed, such as the env, are not part of the claim either. The README's [Out of scope](README.md#out-of-scope) section lists what the paradigm leaves to each library.
+Sizes and times, and types of what is exposed, such as the space, are not part of the claim either. The README's [Out of scope](README.md#out-of-scope) section lists what the paradigm leaves to each library.
 
 Any other wording that states that the program itself speaks the frames, such as that it supports or implements CEIL Portals, is compatible with it, or talks to programs that comply with it, is this claim too, and requires both conditions.
 
